@@ -1,6 +1,6 @@
 """Data models and configuration schemas for RAGBench."""
 
-from typing import Any
+from typing import Annotated, Any
 
 from pydantic import BaseModel, Field
 
@@ -73,7 +73,7 @@ class BenchmarkConfig(BaseModel):
         default_factory=lambda: ["bm25", "vector"],
         description="List of retrieval strategy names to benchmark",
     )
-    k_values: list[int] = Field(
+    k_values: list[Annotated[int, Field(ge=1)]] = Field(
         default_factory=lambda: [1, 3, 5, 10],
         description="K thresholds for Recall@K and Precision@K",
     )

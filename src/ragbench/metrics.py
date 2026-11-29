@@ -25,7 +25,7 @@ def calculate_recall_at_k(
     """
     Calculate Recall@K: proportion of relevant documents retrieved in top-k results.
     """
-    if not relevant_ids:
+    if k <= 0 or not relevant_ids:
         return 0.0
 
     top_k_results = results[:k]
@@ -153,9 +153,10 @@ def evaluate_retrieval_batch(
 ) -> EvaluationMetrics:
     """Calculate aggregate benchmark metrics across all queries.
 
-    Raises ``ValueError`` if ``query_results``, ``latencies_ms`` or
-    ``generated_answers`` (when given) do not have one entry per query, since a
-    mismatch would silently drop queries from the averages or the answer score.
+    Raises ``ValueError`` if ``k_values`` has a non-positive entry, or if
+    ``query_results``, ``latencies_ms`` or ``generated_answers`` (when given) do
+    not have one entry per query, since a mismatch would silently drop queries
+    from the averages or the answer score.
     """
     if len(query_results) != len(queries):
         raise ValueError(
@@ -172,6 +173,8 @@ def evaluate_retrieval_batch(
             )
     if k_values is None:
         k_values = [1, 3, 5, 10]
+    if any(k < 1 for k in k_values):
+        raise ValueError(f"k_values must be positive integers, got {k_values}")
     if not queries:
         return EvaluationMetrics()
 

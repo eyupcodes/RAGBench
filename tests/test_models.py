@@ -91,3 +91,9 @@ def test_benchmark_report_serialization():
     assert "sample" in json_str
     assert "fixed" in json_str
     assert "0.75" in json_str
+
+
+@pytest.mark.parametrize("k_values", [[0], [1, -5]])
+def test_benchmark_config_rejects_non_positive_k_values(k_values):
+    with pytest.raises(ValidationError):
+        BenchmarkConfig(k_values=k_values)

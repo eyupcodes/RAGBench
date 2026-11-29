@@ -223,3 +223,18 @@ def test_evaluate_retrieval_batch_rejects_mismatched_result_count(
 def test_answer_evaluators_ignore_unicode_spelling_differences(generated, truth):
     assert ExactMatchAnswerEvaluator().evaluate(generated, truth) == 1.0
     assert TokenOverlapAnswerEvaluator().evaluate(generated, truth) == 1.0
+
+
+@pytest.mark.parametrize("k", [0, -1, -3])
+def test_recall_at_non_positive_k_is_zero(sample_retrieval_results, k):
+    assert calculate_recall_at_k(sample_retrieval_results, {"doc_1"}, k=k) == 0.0
+
+
+@pytest.mark.parametrize("k_values", [[0], [5, -1]])
+def test_evaluate_retrieval_batch_rejects_non_positive_k(
+    sample_retrieval_results, k_values
+):
+    queries = [Query(id="q1", query="x", relevant_doc_ids=["doc_1"])]
+
+    with pytest.raises(ValueError, match="k_values must be positive"):
+        evaluate_retrieval_batch([sample_retrieval_results], queries, k_values=k_values)
