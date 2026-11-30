@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- CI also runs on Python 3.13 (#52).
+
 - Dependabot proposes monthly, grouped updates for GitHub Actions and pip dependencies (#46).
 - CI uses a read-only `contents` token, cancels superseded runs of the same ref and fails when branch coverage drops below 90% (#42).
 - `mypy` runs in strict mode; the hybrid retriever and CLI output helpers gained the missing type annotations (#38).
