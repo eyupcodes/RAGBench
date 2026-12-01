@@ -492,3 +492,33 @@ def test_cli_refuses_both_reports_at_one_path(tiny_dataset, tmp_path, capsys):
     assert exit_code == 1
     assert "HTML report path" in capsys.readouterr().err
     assert not report.exists()
+
+
+def test_cli_repeated_k_value_reports_each_k_once(tmp_path, capsys):
+    dataset_content = {
+        "name": "repeated_k_ds",
+        "documents": [{"id": "d1", "text": "Sample text"}],
+        "queries": [{"id": "q1", "query": "Sample", "relevant_doc_ids": ["d1"]}],
+    }
+    ds_file = tmp_path / "repeated_k.json"
+    ds_file.write_text(json.dumps(dataset_content), encoding="utf-8")
+
+    exit_code = main(
+        [
+            "--dataset",
+            str(ds_file),
+            "--chunkers",
+            "fixed",
+            "--retrievers",
+            "tfidf",
+            "--k-values",
+            "3",
+            "3",
+            "--json",
+        ]
+    )
+
+    assert exit_code == 0
+    metrics = json.loads(capsys.readouterr().out)["results"][0]["metrics"]
+    assert metrics["recall_at_k"] == {"3": 1.0}
+    assert metrics["hit_at_k"] == {"3": 1.0}
