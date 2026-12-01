@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI runs `mypy` on `src` (pydantic plugin, `check_untyped_defs`); `mypy` is part of the `dev` extras (#34).
 
 ### Fixed
+- A repeated value in `--k-values` (or `k_values`) is counted once; before, `-k 3 3` reported Recall@3, nDCG@3 and Hit@3 of 2.0 (#54).
 - `Recall@K` returns 0 for `k <= 0` instead of dropping the last results (a negative `k` could report 1.0), `evaluate_retrieval_batch` raises `ValueError` for a non-positive `k`, and `BenchmarkConfig.k_values` rejects them (#50).
 - `--output` or `--html` that is the dataset file, or both pointing at one file, is rejected before the benchmark starts instead of overwriting the dataset or one report with the other (#48).
 - A `vector` strategy whose embedding model cannot be loaded no longer passes off TF-IDF results as the model's: the CLI warns on stderr, `embedding_fallback` in the JSON report carries the reason and the HTML report marks the cell (#44).
