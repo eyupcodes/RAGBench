@@ -153,6 +153,8 @@ def evaluate_retrieval_batch(
 ) -> EvaluationMetrics:
     """Calculate aggregate benchmark metrics across all queries.
 
+    Repeated entries in ``k_values`` are counted once.
+
     Raises ``ValueError`` if ``k_values`` has a non-positive entry, or if
     ``query_results``, ``latencies_ms`` or ``generated_answers`` (when given) do
     not have one entry per query, since a mismatch would silently drop queries
@@ -175,6 +177,8 @@ def evaluate_retrieval_batch(
         k_values = [1, 3, 5, 10]
     if any(k < 1 for k in k_values):
         raise ValueError(f"k_values must be positive integers, got {k_values}")
+    # A repeated k would be summed once per occurrence but averaged per query.
+    k_values = list(dict.fromkeys(k_values))
     if not queries:
         return EvaluationMetrics()
 

@@ -238,3 +238,24 @@ def test_evaluate_retrieval_batch_rejects_non_positive_k(
 
     with pytest.raises(ValueError, match="k_values must be positive"):
         evaluate_retrieval_batch([sample_retrieval_results], queries, k_values=k_values)
+
+
+def test_evaluate_retrieval_batch_counts_repeated_k_once(sample_retrieval_results):
+    queries = [
+        Query(id="q1", query="x", relevant_doc_ids=["doc_1"]),
+        Query(id="q2", query="y", relevant_doc_ids=["doc_2"]),
+    ]
+    results = [sample_retrieval_results, sample_retrieval_results]
+
+    single = evaluate_retrieval_batch(results, queries, k_values=[3, 1])
+    repeated = evaluate_retrieval_batch(results, queries, k_values=[3, 3, 1, 3])
+
+    assert repeated == single
+    assert list(repeated.recall_at_k) == [3, 1]
+    for per_k in (
+        repeated.recall_at_k,
+        repeated.precision_at_k,
+        repeated.ndcg_at_k,
+        repeated.hit_at_k,
+    ):
+        assert all(0.0 <= value <= 1.0 for value in per_k.values())
