@@ -5,6 +5,7 @@ from abc import ABC, abstractmethod
 from typing import Any
 
 from ragbench.models import RetrievalResult
+from ragbench.text import fold_case
 
 
 class BaseReranker(ABC):
@@ -51,13 +52,13 @@ class LexicalReranker(BaseReranker):
         if not results:
             return []
 
-        q_tokens = re.findall(r"\w+", query.lower())
+        q_tokens = re.findall(r"\w+", fold_case(query))
         if not q_tokens:
             return NoOpReranker().rerank(query, results, top_k)
 
         scored: list[RetrievalResult] = []
         for r in results:
-            text_tokens = re.findall(r"\w+", r.chunk.text.lower())
+            text_tokens = re.findall(r"\w+", fold_case(r.chunk.text))
             overlap_score = sum(text_tokens.count(tok) for tok in q_tokens)
             norm_score = overlap_score / max(len(text_tokens), 1)
             scored.append(RetrievalResult(chunk=r.chunk, score=norm_score, rank=0))

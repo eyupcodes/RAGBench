@@ -2,16 +2,16 @@
 
 import math
 import re
-import unicodedata
 from abc import ABC, abstractmethod
 from collections import Counter
 
 from ragbench.models import EvaluationMetrics, Query, RetrievalResult
+from ragbench.text import fold_case
 
 
 def _normalize_answer(text: str) -> str:
     """NFKC-normalize and case-fold so equivalent Unicode spellings compare equal."""
-    return unicodedata.normalize("NFKC", text).casefold().strip()
+    return fold_case(text).strip()
 
 
 def _get_relevant_doc_ids(query: Query) -> set[str]:
