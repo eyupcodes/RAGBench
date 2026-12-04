@@ -7,6 +7,7 @@ from collections import Counter
 from typing import Any
 
 from ragbench.models import Chunk, RetrievalResult
+from ragbench.text import fold_case
 
 
 class BaseRetriever(ABC):
@@ -39,8 +40,8 @@ class BaseRetriever(ABC):
 
 
 def _tokenize(text: str) -> list[str]:
-    """Simple alphanumeric tokenizer in lowercase."""
-    return re.findall(r"\b\w+\b", text.lower())
+    """Simple alphanumeric tokenizer on case-folded text."""
+    return re.findall(r"\b\w+\b", fold_case(text))
 
 
 class PurePythonBM25:
