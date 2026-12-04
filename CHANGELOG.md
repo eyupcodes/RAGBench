@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The BM25/TF-IDF tokenizer, the lexical reranker and the answer evaluators fold the Turkish dotted capital `İ` to `i`, so `İstanbul` is one token that matches `Istanbul` and `İSTANBUL` equals `istanbul` in exact-match scoring (#58).
+
 ### Added
 
 - The package ships a PEP 561 `py.typed` marker (included in the wheel), so type checkers use its annotations in downstream projects (#56).
