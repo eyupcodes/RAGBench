@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `FixedSizeChunker` reports `start_char`/`end_char` for the stripped chunk text, so `document.text[start_char:end_char]` equals the chunk text even when a window starts or ends with whitespace (#60).
 - The BM25/TF-IDF tokenizer, the lexical reranker and the answer evaluators fold the Turkish dotted capital `İ` to `i`, so `İstanbul` is one token that matches `Istanbul` and `İSTANBUL` equals `istanbul` in exact-match scoring (#58).
 
 ### Added
