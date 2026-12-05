@@ -50,8 +50,13 @@ class FixedSizeChunker(BaseChunker):
 
         while start < text_len:
             end = min(start + self.chunk_size, text_len)
-            chunk_text = text[start:end].strip()
+            window = text[start:end]
+            chunk_text = window.strip()
             if chunk_text:
+                # Offsets describe the stripped text, so that
+                # ``document.text[start_char:end_char] == chunk.text``.
+                chunk_start = start + (len(window) - len(window.lstrip()))
+                chunk_end = chunk_start + len(chunk_text)
                 chunk_id = f"{document.id}_chunk_{chunk_idx}"
                 chunks.append(
                     Chunk(
@@ -61,8 +66,8 @@ class FixedSizeChunker(BaseChunker):
                         chunk_index=chunk_idx,
                         metadata={
                             **document.metadata,
-                            "start_char": start,
-                            "end_char": end,
+                            "start_char": chunk_start,
+                            "end_char": chunk_end,
                             "chunker": "fixed",
                         },
                     )
