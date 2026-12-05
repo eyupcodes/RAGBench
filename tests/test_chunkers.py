@@ -130,3 +130,24 @@ def test_recursive_chunks_never_exceed_chunk_size(chunk_size, chunk_overlap):
     assert max(len(c.text) for c in chunks) <= chunk_size
     covered = " ".join(c.text for c in chunks)
     assert all(word in covered for word in text.split())
+
+
+def test_fixed_size_chunker_offsets_match_chunk_text():
+    text = "   hello world   foo bar baz\n\n  qux  "
+    doc = Document(id="doc_1", text=text)
+    chunks = FixedSizeChunker(chunk_size=10, chunk_overlap=2).chunk_document(doc)
+
+    assert chunks
+    for chunk in chunks:
+        start = chunk.metadata["start_char"]
+        end = chunk.metadata["end_char"]
+        assert text[start:end] == chunk.text
+
+
+def test_fixed_size_chunker_offsets_for_leading_whitespace():
+    doc = Document(id="doc_1", text="      abc")
+    chunks = FixedSizeChunker(chunk_size=10, chunk_overlap=2).chunk_document(doc)
+
+    assert [c.text for c in chunks] == ["abc"]
+    assert chunks[0].metadata["start_char"] == 6
+    assert chunks[0].metadata["end_char"] == 9
