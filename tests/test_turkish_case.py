@@ -54,3 +54,29 @@ def test_lexical_reranker_matches_across_dotted_and_plain_i():
 )
 def test_answer_evaluators_ignore_dotted_capital_i(evaluator):
     assert evaluator().evaluate("İSTANBUL", "istanbul") == 1.0
+
+
+def test_fold_case_folds_dotless_i():
+    assert fold_case("ISPARTA") == fold_case("ısparta") == "isparta"
+
+
+def test_tokenize_matches_dotless_and_capital_i():
+    assert _tokenize("ISPARTA ılık") == _tokenize("ısparta ILIK")
+
+
+def test_bm25_matches_dotless_i_query_against_capital_i_text():
+    chunks = [
+        Chunk(id="c1", doc_id="d1", text="ISPARTA gülü ılık hava", chunk_index=0),
+        Chunk(id="c2", doc_id="d2", text="Ankara is the capital", chunk_index=0),
+        Chunk(id="c3", doc_id="d3", text="Bursa is green", chunk_index=0),
+        Chunk(id="c4", doc_id="d4", text="Konya has wheat", chunk_index=0),
+    ]
+    results = BM25Retriever(chunks).retrieve("ısparta", top_k=1)
+    assert results[0].chunk.id == "c1"
+
+
+@pytest.mark.parametrize(
+    "evaluator", [ExactMatchAnswerEvaluator, TokenOverlapAnswerEvaluator]
+)
+def test_answer_evaluators_ignore_dotless_i(evaluator):
+    assert evaluator().evaluate("ısparta", "ISPARTA") == 1.0
