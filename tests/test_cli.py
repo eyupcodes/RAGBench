@@ -522,3 +522,41 @@ def test_cli_repeated_k_value_reports_each_k_once(tmp_path, capsys):
     metrics = json.loads(capsys.readouterr().out)["results"][0]["metrics"]
     assert metrics["recall_at_k"] == {"3": 1.0}
     assert metrics["hit_at_k"] == {"3": 1.0}
+
+
+@pytest.mark.parametrize(
+    "content", ["{not json", "[]", '{"name": "x", "documents": "oops"}']
+)
+def test_cli_malformed_dataset_reports_an_error(content, tmp_path, capsys):
+    dataset = tmp_path / "broken.json"
+    dataset.write_text(content, encoding="utf-8")
+
+    exit_code = main(["-d", str(dataset), "-c", "fixed", "-r", "tfidf"])
+
+    captured = capsys.readouterr()
+    assert exit_code == 1
+    assert "Error loading dataset:" in captured.err
+    assert captured.out == ""
+
+
+def test_cli_report_write_failure_after_the_run_is_reported(
+    tiny_dataset, tmp_path, capsys, monkeypatch
+):
+    out = tmp_path / "report.json"
+
+    def fail_write(self, *args, **kwargs):
+        raise OSError("No space left on device")
+
+    monkeypatch.setattr("pathlib.Path.write_text", fail_write)
+
+    exit_code = main(
+        ["-d", str(tiny_dataset), "-c", "fixed", "-r", "tfidf"] + ["-o", str(out)]
+    )
+
+    captured = capsys.readouterr()
+    assert exit_code == 1
+    assert (
+        f"Error: cannot write report to {out}: No space left on device" in captured.err
+    )
+    assert "fixed" in captured.out  # the results table was still printed
+    assert not out.exists()
