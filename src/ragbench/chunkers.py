@@ -1,6 +1,7 @@
 """Chunking strategies for RAGBench."""
 
 from abc import ABC, abstractmethod
+from typing import Any
 
 from ragbench.models import Chunk, Document
 
@@ -201,21 +202,30 @@ class RecursiveCharacterChunker(BaseChunker):
 
         raw_chunks = self._split_text(text, self.separators)
         chunks: list[Chunk] = []
+        cursor = 0
 
-        for idx, chunk_text in enumerate(raw_chunks):
-            if chunk_text.strip():
-                chunks.append(
-                    Chunk(
-                        id=f"{document.id}_chunk_{idx}",
-                        doc_id=document.id,
-                        text=chunk_text.strip(),
-                        chunk_index=idx,
-                        metadata={
-                            **document.metadata,
-                            "chunker": "recursive",
-                        },
-                    )
+        for idx, raw_chunk in enumerate(raw_chunks):
+            chunk_text = raw_chunk.strip()
+            if not chunk_text:
+                continue
+            metadata: dict[str, Any] = {**document.metadata, "chunker": "recursive"}
+            # Search forward from the previous chunk's start so that repeated
+            # phrases resolve to the right span; overlapping chunks start after
+            # the previous start but may begin before the previous end.
+            start = text.find(chunk_text, cursor)
+            if start != -1:
+                metadata["start_char"] = start
+                metadata["end_char"] = start + len(chunk_text)
+                cursor = start + 1
+            chunks.append(
+                Chunk(
+                    id=f"{document.id}_chunk_{idx}",
+                    doc_id=document.id,
+                    text=chunk_text,
+                    chunk_index=idx,
+                    metadata=metadata,
                 )
+            )
 
         return chunks
 

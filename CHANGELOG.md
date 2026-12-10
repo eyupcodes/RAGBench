@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `RecursiveCharacterChunker` records `start_char`/`end_char` in chunk metadata, like `FixedSizeChunker`, so `document.text[start_char:end_char]` equals the chunk text (#66).
 - The package ships a PEP 561 `py.typed` marker (included in the wheel), so type checkers use its annotations in downstream projects (#56).
 
 ### Changed

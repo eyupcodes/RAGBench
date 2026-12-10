@@ -151,3 +151,40 @@ def test_fixed_size_chunker_offsets_for_leading_whitespace():
     assert [c.text for c in chunks] == ["abc"]
     assert chunks[0].metadata["start_char"] == 6
     assert chunks[0].metadata["end_char"] == 9
+
+
+@pytest.mark.parametrize(
+    ("chunk_size", "chunk_overlap"), [(30, 0), (30, 10), (60, 20), (25, 24)]
+)
+def test_recursive_chunker_offsets_match_chunk_text(chunk_size, chunk_overlap):
+    text = (
+        "First paragraph. It has two sentences.\n\n"
+        "Second paragraph is a little longer, with more words in it.\n"
+        "A line break follows. Then the end!"
+    )
+    chunker = RecursiveCharacterChunker(
+        chunk_size=chunk_size, chunk_overlap=chunk_overlap
+    )
+
+    chunks = chunker.chunk_document(Document(id="d", text=text))
+
+    assert chunks
+    for chunk in chunks:
+        start = chunk.metadata["start_char"]
+        end = chunk.metadata["end_char"]
+        assert text[start:end] == chunk.text
+    starts = [c.metadata["start_char"] for c in chunks]
+    assert starts == sorted(starts)
+
+
+def test_recursive_chunker_offsets_handle_repeated_text():
+    text = "same words here\n\nsame words here\n\nsame words here"
+    chunker = RecursiveCharacterChunker(chunk_size=20, chunk_overlap=0)
+
+    chunks = chunker.chunk_document(Document(id="d", text=text))
+
+    assert [c.metadata["start_char"] for c in chunks] == [0, 17, 34]
+    assert all(
+        text[c.metadata["start_char"] : c.metadata["end_char"]] == c.text
+        for c in chunks
+    )
