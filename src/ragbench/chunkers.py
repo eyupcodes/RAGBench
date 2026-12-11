@@ -1,5 +1,6 @@
 """Chunking strategies for RAGBench."""
 
+import re
 from abc import ABC, abstractmethod
 from typing import Any
 
@@ -195,6 +196,21 @@ class RecursiveCharacterChunker(BaseChunker):
 
         return final_chunks
 
+    @staticmethod
+    def _locate(text: str, chunk_text: str, cursor: int) -> tuple[int, int] | None:
+        """Find ``chunk_text`` in ``text`` at or after ``cursor``.
+
+        Whitespace runs in the chunk match any whitespace run in the source, so a
+        chunk whose pieces were re-joined with a single separator still maps back
+        to its verbatim span.
+        """
+        start = text.find(chunk_text, cursor)
+        if start != -1:
+            return start, start + len(chunk_text)
+        pattern = r"\s+".join(re.escape(token) for token in chunk_text.split())
+        match = re.compile(pattern).search(text, cursor)
+        return (match.start(), match.end()) if match else None
+
     def chunk_document(self, document: Document) -> list[Chunk]:
         text = document.text
         if not text.strip():
@@ -212,10 +228,14 @@ class RecursiveCharacterChunker(BaseChunker):
             # Search forward from the previous chunk's start so that repeated
             # phrases resolve to the right span; overlapping chunks start after
             # the previous start but may begin before the previous end.
-            start = text.find(chunk_text, cursor)
-            if start != -1:
+            span = self._locate(text, chunk_text, cursor)
+            if span is not None:
+                start, end = span
+                # Pieces are re-joined with one separator, which collapses runs
+                # of whitespace; use the verbatim source span instead.
+                chunk_text = text[start:end]
                 metadata["start_char"] = start
-                metadata["end_char"] = start + len(chunk_text)
+                metadata["end_char"] = end
                 cursor = start + 1
             chunks.append(
                 Chunk(
