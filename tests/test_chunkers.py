@@ -188,3 +188,25 @@ def test_recursive_chunker_offsets_handle_repeated_text():
         text[c.metadata["start_char"] : c.metadata["end_char"]] == c.text
         for c in chunks
     )
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "alpha  beta  gamma  delta  epsilon  zeta",
+        "First paragraph.\n\n\nSecond paragraph.\n\n\n\nThird paragraph.",
+        "One sentence.  Another sentence.  A third sentence here.",
+        "  leading and   internal\t\tgaps   in words  ",
+    ],
+)
+def test_recursive_chunker_offsets_hold_with_repeated_whitespace(text):
+    chunker = RecursiveCharacterChunker(chunk_size=20, chunk_overlap=5)
+
+    chunks = chunker.chunk_document(Document(id="d", text=text))
+
+    assert chunks
+    for chunk in chunks:
+        assert "start_char" in chunk.metadata
+        start = chunk.metadata["start_char"]
+        end = chunk.metadata["end_char"]
+        assert text[start:end] == chunk.text
