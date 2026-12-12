@@ -210,3 +210,33 @@ def test_recursive_chunker_offsets_hold_with_repeated_whitespace(text):
         start = chunk.metadata["start_char"]
         end = chunk.metadata["end_char"]
         assert text[start:end] == chunk.text
+
+
+def test_recursive_chunker_offsets_do_not_point_into_previous_chunk():
+    # Without overlap, the second chunk "b" also occurs inside the first one.
+    text = "cccbb"
+    chunker = RecursiveCharacterChunker(chunk_size=4, chunk_overlap=0)
+
+    chunks = chunker.chunk_document(Document(id="d", text=text))
+
+    assert [c.text for c in chunks] == ["cccb", "b"]
+    spans = [(c.metadata["start_char"], c.metadata["end_char"]) for c in chunks]
+    assert spans == [(0, 4), (4, 5)]
+
+
+@pytest.mark.parametrize("chunk_size", [4, 7, 10, 15, 20])
+def test_recursive_chunker_without_overlap_has_disjoint_ordered_spans(chunk_size):
+    text = (
+        "accca\neeeeeeecccaeeeeeeecccbb\nax. eeeeeee bbx. bbx. \n"
+        "eeeeeee aa\n\na a a. a a a\n\nbb bb bb"
+    )
+    chunker = RecursiveCharacterChunker(chunk_size=chunk_size, chunk_overlap=0)
+
+    chunks = chunker.chunk_document(Document(id="d", text=text))
+
+    previous_end = 0
+    for chunk in chunks:
+        start = chunk.metadata["start_char"]
+        end = chunk.metadata["end_char"]
+        assert start >= previous_end
+        previous_end = end

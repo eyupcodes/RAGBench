@@ -219,24 +219,35 @@ class RecursiveCharacterChunker(BaseChunker):
         raw_chunks = self._split_text(text, self.separators)
         chunks: list[Chunk] = []
         cursor = 0
+        floor = 0
 
         for idx, raw_chunk in enumerate(raw_chunks):
             chunk_text = raw_chunk.strip()
             if not chunk_text:
                 continue
             metadata: dict[str, Any] = {**document.metadata, "chunker": "recursive"}
-            # Search forward from the previous chunk's start so that repeated
-            # phrases resolve to the right span; overlapping chunks start after
-            # the previous start but may begin before the previous end.
+            # Search forward from the earliest position the chunk can start at so
+            # that repeated phrases resolve to the right span: overlapping chunks
+            # start after the previous start and at most ``chunk_overlap`` characters
+            # (plus collapsed whitespace) before the previous end.
             span = self._locate(text, chunk_text, cursor)
+            if span is None and self.chunk_overlap and cursor > floor:
+                # Overlap pieces are re-joined with separators that the overlap
+                # budget does not count, so fall back to the widest window.
+                span = self._locate(text, chunk_text, floor)
             if span is not None:
                 start, end = span
                 # Pieces are re-joined with one separator, which collapses runs
                 # of whitespace; use the verbatim source span instead.
+                collapsed = (end - start) - len(chunk_text)
                 chunk_text = text[start:end]
                 metadata["start_char"] = start
                 metadata["end_char"] = end
-                cursor = start + 1
+                if self.chunk_overlap:
+                    cursor = max(start + 1, end - self.chunk_overlap - collapsed)
+                else:
+                    cursor = end
+                floor = start + 1
             chunks.append(
                 Chunk(
                     id=f"{document.id}_chunk_{idx}",
