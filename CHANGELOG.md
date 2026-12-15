@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A `cross-encoder` reranker that cannot be used (no `--reranker-model`, or the model fails to load) no longer passes off lexical results as the model's: the CLI warns on stderr, `reranker_fallback` in the JSON report carries the reason and the HTML report marks the cell (#74).
 - `RecursiveCharacterChunker` no longer maps a chunk onto an earlier occurrence of the same text inside the previous chunk; with `chunk_overlap=0` the `start_char`/`end_char` spans are now ordered and disjoint (#70).
 - `RecursiveCharacterChunker` keeps the source whitespace in chunk text and always records `start_char`/`end_char`; text with repeated spaces or blank lines no longer loses its offsets (#68).
 - `fold_case` also folds the Turkish dotless `ı` to `i`, so a query `ısparta` matches `ISPARTA` in BM25/TF-IDF retrieval, the lexical reranker and the answer evaluators; words that differ only in `ı`/`i` are no longer distinguished (#62).
