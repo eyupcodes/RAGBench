@@ -407,6 +407,45 @@ def test_cli_output_in_missing_directory_is_still_created(tiny_dataset, tmp_path
     assert out.is_file()
 
 
+def test_cli_warns_when_the_cross_encoder_falls_back(tiny_dataset, monkeypatch, capsys):
+    module = ModuleType("sentence_transformers")
+    module.CrossEncoder = MagicMock(side_effect=OSError("offline"))
+    monkeypatch.setitem(sys.modules, "sentence_transformers", module)
+
+    code = main(
+        [
+            "--dataset",
+            str(tiny_dataset),
+            "--chunkers",
+            "fixed",
+            "--retrievers",
+            "bm25",
+            "--reranker",
+            "cross-encoder",
+            "--reranker-model",
+            "some/model",
+            "--k-values",
+            "1",
+            "--json",
+        ]
+    )
+
+    captured = capsys.readouterr()
+    assert code == 0
+    assert "cross-encoder reranker could not be used" in captured.err
+    assert "OSError: offline" in captured.err
+    assert '"reranker_fallback": "OSError: offline"' in captured.out
+
+
+def test_cli_does_not_warn_for_the_lexical_reranker(tiny_dataset, capsys):
+    code = main(
+        ["-d", str(tiny_dataset), "-c", "fixed", "-r", "bm25", "--reranker", "lexical"]
+    )
+
+    assert code == 0
+    assert "Warning" not in capsys.readouterr().err
+
+
 def test_cli_warns_when_the_embedding_model_falls_back(
     tiny_dataset, monkeypatch, capsys
 ):

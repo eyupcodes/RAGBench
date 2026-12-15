@@ -82,6 +82,8 @@ ragbench --dataset examples/data/sample_tech_docs.json --html report.html
 
 `--vector-model` ile istenen gömme modeli yüklenemezse (paket eksik, model adı yanlış, ağ yok) `vector` stratejisi TF-IDF'e döner; bu durum stderr'e `Warning: ...` olarak yazılır, JSON çıktısında `embedding_fallback` alanında görünür ve HTML raporunda gömme hücresi `(TF-IDF fallback)` ile işaretlenir.
 
+`--reranker cross-encoder` için model adı verilmemişse ya da model yüklenemezse sıralama sözlüksel (lexical) reranker'a döner; bu da aynı şekilde stderr'e `Warning: ...` olarak yazılır, JSON çıktısında `reranker_fallback` alanında görünür ve HTML raporunda reranker hücresi `(lexical fallback)` ile işaretlenir.
+
 ---
 
 ### Python API Olarak Kullanım

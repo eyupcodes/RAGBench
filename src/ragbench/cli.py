@@ -266,6 +266,13 @@ def main(args: list[str] | None = None) -> int:
         return 1
 
     for result in report.results:
+        if result.reranker_fallback:
+            print(
+                f"Warning: the cross-encoder reranker could not be used "
+                f"({result.reranker_fallback}); results use the lexical "
+                "reranker instead.",
+                file=sys.stderr,
+            )
         if result.embedding_fallback:
             print(
                 f"Warning: embedding model '{result.embedding_model}' could not be "

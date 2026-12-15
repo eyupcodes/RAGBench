@@ -108,6 +108,26 @@ def test_cross_encoder_reranker_fallback_no_model(sample_candidates):
     assert out[0].rank == 1
 
 
+def test_cross_encoder_reranker_explains_the_missing_model_name():
+    reranker = CrossEncoderReranker(model_name=None, model=None)
+    assert reranker.fallback_reason == "no cross-encoder model name was given"
+
+
+def test_cross_encoder_reranker_records_why_loading_failed(monkeypatch):
+    module = ModuleType("sentence_transformers")
+    module.CrossEncoder = MagicMock(side_effect=OSError("offline"))
+    monkeypatch.setitem(sys.modules, "sentence_transformers", module)
+
+    reranker = CrossEncoderReranker(model_name="some/model")
+
+    assert reranker.fallback_reason == "OSError: offline"
+
+
+def test_cross_encoder_reranker_with_a_model_has_no_fallback_reason():
+    reranker = CrossEncoderReranker(model=MagicMock())
+    assert reranker.fallback_reason is None
+
+
 def test_cross_encoder_reranker_loads_named_model(monkeypatch, sample_candidates):
     mock_model = MagicMock()
     mock_model.predict.return_value = [0.1, 0.95, 0.4]

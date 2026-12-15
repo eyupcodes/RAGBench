@@ -96,6 +96,22 @@ def test_report_without_ndcg_omits_the_column():
     assert "nDCG" not in page
 
 
+def test_reranker_fallback_is_marked_in_the_reranker_cell():
+    html = render_html(
+        _report(
+            _result(
+                "fixed",
+                0.5,
+                0.5,
+                1.0,
+                reranking_strategy="cross-encoder",
+                reranker_fallback="OSError: offline",
+            )
+        )
+    )
+    assert "cross-encoder (lexical fallback)" in html
+
+
 def test_embedding_fallback_is_marked_in_the_embedding_cell():
     html = render_html(
         _report(
