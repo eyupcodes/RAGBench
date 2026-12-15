@@ -67,7 +67,8 @@ def render_html(report: BenchmarkReport) -> str:
         text_cells = [
             result.chunking_strategy,
             result.retrieval_strategy,
-            result.reranking_strategy or "none",
+            (result.reranking_strategy or "none")
+            + (" (lexical fallback)" if result.reranker_fallback else ""),
             (result.embedding_model or "-")
             + (" (TF-IDF fallback)" if result.embedding_fallback else ""),
         ]

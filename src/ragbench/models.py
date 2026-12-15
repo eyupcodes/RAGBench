@@ -126,6 +126,11 @@ class StrategyResult(BaseModel):
     embedding_model: str | None = Field(
         None, description="Embedding model name used if vector retrieval"
     )
+    reranker_fallback: str | None = Field(
+        None,
+        description="Why the cross-encoder reranker could not be used, when the "
+        "lexical reranker produced these results instead",
+    )
     embedding_fallback: str | None = Field(
         None,
         description="Why the embedding model could not be loaded, when the "
