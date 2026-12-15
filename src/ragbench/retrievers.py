@@ -98,17 +98,12 @@ class BM25Retriever(BaseRetriever):
         self.tokenized_corpus = [_tokenize(chunk.text) for chunk in self.chunks]
         if not self.tokenized_corpus:
             self._bm25 = None
-            self._is_rank_bm25 = False
             return
 
-        try:
-            from rank_bm25 import BM25Okapi
-
-            self._bm25 = BM25Okapi(self.tokenized_corpus)
-            self._is_rank_bm25 = True
-        except ImportError:
-            self._bm25 = PurePythonBM25(self.tokenized_corpus)
-            self._is_rank_bm25 = False
+        # rank_bm25.BM25Okapi floors the IDF of a term found in half or more of the
+        # chunks to 0, which silently drops those matches; always use the smoothed
+        # implementation so results do not depend on optional installs.
+        self._bm25 = PurePythonBM25(self.tokenized_corpus)
 
     def _search(self, query: str, top_k: int) -> list[tuple[Chunk, float]]:
         if self._bm25 is None:

@@ -2,6 +2,7 @@
 
 import math
 import sys
+import types
 from types import ModuleType
 from unittest.mock import MagicMock, call
 
@@ -88,8 +89,7 @@ def test_pure_python_bm25_scores_match_okapi_formula(query_tokens, expected_scor
     assert bm25.get_scores(query_tokens) == pytest.approx(expected_scores)
 
 
-def test_bm25_retriever_without_optional_dependency(monkeypatch):
-    monkeypatch.setitem(sys.modules, "rank_bm25", None)
+def test_bm25_retriever_scores_with_the_okapi_formula():
     chunks = [
         Chunk(id="c1", doc_id="d1", text="python", chunk_index=0),
         Chunk(id="c2", doc_id="d2", text="rust rust", chunk_index=0),
@@ -101,6 +101,32 @@ def test_bm25_retriever_without_optional_dependency(monkeypatch):
     assert [r.chunk.id for r in results] == ["c2"]
     assert results[0].score == pytest.approx(math.log(8 / 3) * 10 / 7)
     assert results[0].rank == 1
+
+
+def test_bm25_retriever_finds_a_term_present_in_half_of_the_chunks():
+    # BM25Okapi gives such a term an IDF of 0 and would drop the match.
+    chunks = [
+        Chunk(id="a", doc_id="a", text="hello world foo", chunk_index=0),
+        Chunk(id="b", doc_id="b", text="bar baz", chunk_index=0),
+    ]
+
+    results = BM25Retriever(chunks).retrieve("hello", top_k=2)
+
+    assert [r.chunk.id for r in results] == ["a"]
+    assert results[0].score > 0.0
+
+
+def test_bm25_retriever_ignores_an_installed_rank_bm25(monkeypatch):
+    class Poisoned:
+        def __init__(self, *args, **kwargs):
+            raise AssertionError("rank_bm25 must not be used")
+
+    fake = types.ModuleType("rank_bm25")
+    fake.BM25Okapi = Poisoned
+    monkeypatch.setitem(sys.modules, "rank_bm25", fake)
+    chunks = [Chunk(id="a", doc_id="a", text="hello", chunk_index=0)]
+
+    assert [r.chunk.id for r in BM25Retriever(chunks).retrieve("hello")] == ["a"]
 
 
 def test_bm25_retriever(sample_chunks):
