@@ -81,14 +81,20 @@ class CrossEncoderReranker(BaseReranker):
         self.model_name = model_name
         self._model = model
         self._fallback = LexicalReranker()
+        #: Why the lexical fallback is in use instead of a cross-encoder, or ``None``.
+        self.fallback_reason: str | None = None
 
-        if self._model is None and self.model_name is not None:
-            try:
-                from sentence_transformers import CrossEncoder
+        if self._model is None:
+            if self.model_name is None:
+                self.fallback_reason = "no cross-encoder model name was given"
+            else:
+                try:
+                    from sentence_transformers import CrossEncoder
 
-                self._model = CrossEncoder(self.model_name)
-            except Exception:
-                self._model = None
+                    self._model = CrossEncoder(self.model_name)
+                except Exception as exc:
+                    self._model = None
+                    self.fallback_reason = f"{type(exc).__name__}: {exc}"
 
     def rerank(
         self,
