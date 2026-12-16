@@ -81,7 +81,7 @@ def load_dataset_from_json(file_path: str | Path) -> BenchmarkDataset:
         raise DatasetLoadError(f"Path is not a file: {path}")
 
     try:
-        with open(path, encoding="utf-8") as f:
+        with open(path, encoding="utf-8-sig") as f:
             data = json.load(f)
     except json.JSONDecodeError as e:
         raise DatasetLoadError(f"Invalid JSON in {path}: {e}") from e
@@ -100,7 +100,7 @@ def load_queries_from_json(file_path: str | Path) -> list[Query]:
         raise DatasetLoadError(f"Path is not a file: {path}")
 
     try:
-        with open(path, encoding="utf-8") as f:
+        with open(path, encoding="utf-8-sig") as f:
             data = json.load(f)
     except json.JSONDecodeError as e:
         raise DatasetLoadError(f"Invalid JSON in {path}: {e}") from e
