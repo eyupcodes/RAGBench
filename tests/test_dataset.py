@@ -294,3 +294,34 @@ def test_load_dataset_from_directory_reports_unreadable_document(tmp_path):
     queries.write_text("[]", encoding="utf-8")
     with pytest.raises(DatasetLoadError, match="Failed to read file .*bad.txt"):
         load_dataset_from_directory(docs, queries)
+
+
+def test_load_dataset_from_json_accepts_a_utf8_bom(tmp_path):
+    path = tmp_path / "data.json"
+    data = {
+        "documents": [{"id": "a", "text": "hello world"}],
+        "queries": [{"id": "q1", "query": "hello", "relevant_doc_ids": ["a"]}],
+    }
+    path.write_text(json.dumps(data), encoding="utf-8-sig")
+    assert path.read_bytes().startswith(b"\xef\xbb\xbf")
+    assert [d.id for d in load_dataset_from_json(path).documents] == ["a"]
+
+
+def test_load_queries_from_json_accepts_a_utf8_bom(tmp_path):
+    path = tmp_path / "q.json"
+    path.write_text(
+        json.dumps([{"id": "q1", "query": "x", "relevant_doc_ids": []}]),
+        encoding="utf-8-sig",
+    )
+    assert [q.id for q in load_queries_from_json(path)] == ["q1"]
+
+
+def test_load_dataset_from_directory_strips_a_utf8_bom_from_documents(tmp_path):
+    doc_dir = tmp_path / "docs"
+    doc_dir.mkdir()
+    (doc_dir / "intro.txt").write_text("Hello world", encoding="utf-8-sig")
+    q_file = tmp_path / "queries.json"
+    q_file.write_text("[]", encoding="utf-8")
+
+    ds = load_dataset_from_directory(doc_dir, q_file)
+    assert ds.documents[0].text == "Hello world"
