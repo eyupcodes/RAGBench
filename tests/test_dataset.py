@@ -314,3 +314,14 @@ def test_load_queries_from_json_accepts_a_utf8_bom(tmp_path):
         encoding="utf-8-sig",
     )
     assert [q.id for q in load_queries_from_json(path)] == ["q1"]
+
+
+def test_load_dataset_from_directory_strips_a_utf8_bom_from_documents(tmp_path):
+    doc_dir = tmp_path / "docs"
+    doc_dir.mkdir()
+    (doc_dir / "intro.txt").write_text("Hello world", encoding="utf-8-sig")
+    q_file = tmp_path / "queries.json"
+    q_file.write_text("[]", encoding="utf-8")
+
+    ds = load_dataset_from_directory(doc_dir, q_file)
+    assert ds.documents[0].text == "Hello world"

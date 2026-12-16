@@ -148,7 +148,7 @@ def load_dataset_from_directory(
                 )
             sources[doc_id] = file_p
             try:
-                content = file_p.read_text(encoding="utf-8")
+                content = file_p.read_text(encoding="utf-8-sig")
                 documents.append(
                     Document(
                         id=doc_id, text=content, metadata={"source_path": str(file_p)}
