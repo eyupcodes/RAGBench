@@ -240,3 +240,32 @@ def test_recursive_chunker_without_overlap_has_disjoint_ordered_spans(chunk_size
         end = chunk.metadata["end_char"]
         assert start >= previous_end
         previous_end = end
+
+
+def test_recursive_hard_split_does_not_emit_a_duplicate_tail_chunk():
+    chunker = RecursiveCharacterChunker(
+        chunk_size=8, chunk_overlap=4, separators=["\n"]
+    )
+
+    pieces = chunker._split_text("abcdefghijkl\nzz", ["\n"])
+
+    assert pieces == ["abcdefgh", "efghijkl", "zz"]
+
+
+@pytest.mark.parametrize("length", range(8, 40))
+@pytest.mark.parametrize(("chunk_size", "chunk_overlap"), [(8, 4), (8, 0), (6, 5)])
+def test_recursive_hard_split_chunks_are_not_contained_in_each_other(
+    length, chunk_size, chunk_overlap
+):
+    text = "".join(chr(ord("a") + i % 26) for i in range(length)) + "\n#"
+    chunker = RecursiveCharacterChunker(
+        chunk_size=chunk_size, chunk_overlap=chunk_overlap, separators=["\n"]
+    )
+
+    chunks = chunker.chunk_document(Document(id="d", text=text))
+
+    spans = [(c.metadata["start_char"], c.metadata["end_char"]) for c in chunks]
+    for previous, following in zip(spans, spans[1:], strict=False):
+        assert following[1] > previous[1], f"chunk {following} adds no text"
+    assert spans[0][0] == 0
+    assert spans[-1][1] == len(text)
