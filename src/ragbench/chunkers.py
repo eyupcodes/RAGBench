@@ -141,8 +141,12 @@ class RecursiveCharacterChunker(BaseChunker):
                     sub_splits = self._split_text(s, new_separators)
                     good_splits.extend(sub_splits)
                 else:
-                    for j in range(0, len(s), self.chunk_size - self.chunk_overlap):
+                    step = self.chunk_size - self.chunk_overlap
+                    for j in range(0, len(s), step):
                         good_splits.append(s[j : j + self.chunk_size])
+                        # Later windows would only repeat text already emitted.
+                        if j + self.chunk_size >= len(s):
+                            break
 
         current_chunk: list[str] = []
         current_length = 0
