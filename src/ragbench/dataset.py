@@ -41,6 +41,19 @@ def _ensure_known_doc_ids(documents: list[Document], queries: list[Query]) -> No
         )
 
 
+def _ensure_relevant_doc_ids(queries: list[Query]) -> None:
+    """Raise DatasetLoadError if a query lists no relevant document.
+
+    Such a query can never be a hit, so it would score 0 for every strategy and
+    silently pull all averages down.
+    """
+    missing = [q.id for q in queries if not q.relevant_doc_ids]
+    if missing:
+        raise DatasetLoadError(
+            "Queries without relevant_doc_ids: " + ", ".join(map(repr, missing))
+        )
+
+
 def load_dataset_from_dict(data: dict[str, Any]) -> BenchmarkDataset:
     """Load a BenchmarkDataset from a raw Python dictionary with schema validation."""
     if not isinstance(data, dict):
@@ -60,6 +73,7 @@ def load_dataset_from_dict(data: dict[str, Any]) -> BenchmarkDataset:
 
     _ensure_unique_ids("document", [d.id for d in documents])
     _ensure_unique_ids("query", [q.id for q in queries])
+    _ensure_relevant_doc_ids(queries)
     _ensure_known_doc_ids(documents, queries)
     try:
         return BenchmarkDataset(
@@ -123,6 +137,7 @@ def load_queries_from_json(file_path: str | Path) -> list[Query]:
     except Exception as e:
         raise DatasetLoadError(f"Failed to parse queries list: {e}") from e
     _ensure_unique_ids("query", [q.id for q in queries])
+    _ensure_relevant_doc_ids(queries)
     return queries
 
 

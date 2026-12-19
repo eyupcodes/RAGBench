@@ -141,7 +141,7 @@ Veri setinizi basit bir JSON dosyası olarak hazırlayabilirsiniz:
 }
 ```
 
-`relevant_doc_ids` içindeki her kimlik `documents` listesindeki bir belgeye karşılık gelmelidir; aksi halde yükleme `DatasetLoadError` ile durur. Belge dizininden yüklerken dizinde en az bir `.txt` veya `.md` dosyası bulunmalıdır.
+`relevant_doc_ids` içindeki her kimlik `documents` listesindeki bir belgeye karşılık gelmelidir; aksi halde yükleme `DatasetLoadError` ile durur. Her sorgunun en az bir `relevant_doc_ids` girdisi olmalıdır; boş ya da eksik olması da `DatasetLoadError` verir, çünkü böyle bir sorgu hiçbir stratejide isabet alamaz ve tüm ortalamaları sessizce düşürürdü. Belge dizininden yüklerken dizinde en az bir `.txt` veya `.md` dosyası bulunmalıdır.
 
 ---
 

@@ -189,6 +189,32 @@ def test_load_dataset_from_dict_rejects_unknown_relevant_doc_id():
         load_dataset_from_dict(_doc_query_data(["doc1", "doc9"]))
 
 
+def test_load_dataset_from_dict_rejects_query_without_relevant_doc_ids():
+    with pytest.raises(DatasetLoadError, match="without relevant_doc_ids: 'q1'"):
+        load_dataset_from_dict(_doc_query_data([]))
+
+    data = _doc_query_data(["doc1"])
+    del data["queries"][0]["relevant_doc_ids"]
+    with pytest.raises(DatasetLoadError, match="without relevant_doc_ids: 'q1'"):
+        load_dataset_from_dict(data)
+
+
+def test_load_queries_from_json_rejects_query_without_relevant_doc_ids(tmp_path):
+    path = tmp_path / "q.json"
+    path.write_text(
+        json.dumps(
+            [
+                {"id": "q1", "query": "x", "relevant_doc_ids": ["d"]},
+                {"id": "q2", "query": "y"},
+                {"id": "q3", "query": "z", "relevant_doc_ids": []},
+            ]
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(DatasetLoadError, match="without relevant_doc_ids: 'q2', 'q3'"):
+        load_queries_from_json(path)
+
+
 def test_load_dataset_from_dict_accepts_known_relevant_doc_ids():
     dataset = load_dataset_from_dict(_doc_query_data(["doc1"]))
     assert dataset.queries[0].relevant_doc_ids == ["doc1"]
@@ -254,7 +280,9 @@ def test_load_queries_from_json_invalid_json(tmp_path):
 def test_load_queries_from_json_accepts_a_queries_object(tmp_path):
     path = tmp_path / "q.json"
     path.write_text(
-        json.dumps({"queries": [{"id": "q1", "query": "x", "relevant_doc_ids": []}]}),
+        json.dumps(
+            {"queries": [{"id": "q1", "query": "x", "relevant_doc_ids": ["d"]}]}
+        ),
         encoding="utf-8",
     )
     assert [q.id for q in load_queries_from_json(path)] == ["q1"]
@@ -310,7 +338,7 @@ def test_load_dataset_from_json_accepts_a_utf8_bom(tmp_path):
 def test_load_queries_from_json_accepts_a_utf8_bom(tmp_path):
     path = tmp_path / "q.json"
     path.write_text(
-        json.dumps([{"id": "q1", "query": "x", "relevant_doc_ids": []}]),
+        json.dumps([{"id": "q1", "query": "x", "relevant_doc_ids": ["d"]}]),
         encoding="utf-8-sig",
     )
     assert [q.id for q in load_queries_from_json(path)] == ["q1"]
