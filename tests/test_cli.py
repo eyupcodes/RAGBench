@@ -599,3 +599,23 @@ def test_cli_report_write_failure_after_the_run_is_reported(
     )
     assert "fixed" in captured.out  # the results table was still printed
     assert not out.exists()
+
+
+def test_cli_rejects_a_query_without_relevant_doc_ids(tmp_path, capsys):
+    dataset = tmp_path / "data.json"
+    dataset.write_text(
+        json.dumps(
+            {
+                "documents": [{"id": "d1", "text": "Python is a language."}],
+                "queries": [{"id": "q1", "query": "Python?"}],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    exit_code = main(["-d", str(dataset), "-c", "fixed", "-r", "tfidf"])
+
+    captured = capsys.readouterr()
+    assert exit_code == 1
+    assert "without relevant_doc_ids: 'q1'" in captured.err
+    assert captured.out == ""
