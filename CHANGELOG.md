@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A query with a missing or empty `relevant_doc_ids` is rejected with a `DatasetLoadError` naming the query IDs when a dataset or queries file is loaded; before, it scored 0 for every strategy and silently pulled all averages down (#80).
 - `RecursiveCharacterChunker` no longer emits a duplicate tail chunk when it hard-splits a piece longer than `chunk_size` that has no finer separator left; the last window that already reaches the end of the piece is the final one (#78).
 - Dataset and queries JSON files, and `.txt`/`.md` documents loaded from a directory, may start with a UTF-8 byte order mark; before, the JSON was rejected with `Unexpected UTF-8 BOM` and a document's first word kept a `\ufeff` prefix and did not match queries (#76).
 - A `cross-encoder` reranker that cannot be used (no `--reranker-model`, or the model fails to load) no longer passes off lexical results as the model's: the CLI warns on stderr, `reranker_fallback` in the JSON report carries the reason and the HTML report marks the cell (#74).
