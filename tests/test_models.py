@@ -97,3 +97,18 @@ def test_benchmark_report_serialization():
 def test_benchmark_config_rejects_non_positive_k_values(k_values):
     with pytest.raises(ValidationError):
         BenchmarkConfig(k_values=k_values)
+
+
+def test_benchmark_config_drops_repeated_names_keeping_order():
+    config = BenchmarkConfig(
+        chunking_strategies=["fixed", "recursive", "Fixed"],
+        retrieval_strategies=["bm25", "tfidf", " BM25 ", "bm25"],
+        vector_model_names=["model-a", "model-b", "model-a"],
+    )
+    assert config.chunking_strategies == ["fixed", "recursive"]
+    assert config.retrieval_strategies == ["bm25", "tfidf"]
+    assert config.vector_model_names == ["model-a", "model-b"]
+
+
+def test_benchmark_config_vector_model_names_stay_optional():
+    assert BenchmarkConfig().vector_model_names is None
