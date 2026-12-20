@@ -170,3 +170,19 @@ def test_benchmark_runner_empty_dataset():
 
     assert report.num_documents == 0
     assert report.results == []
+
+
+def test_benchmark_runner_runs_repeated_strategy_names_once(sample_dataset):
+    config = BenchmarkConfig(
+        chunking_strategies=["fixed", "fixed"],
+        retrieval_strategies=["bm25", "BM25", "tfidf"],
+        k_values=[1],
+        chunk_size=100,
+        chunk_overlap=20,
+    )
+    report = BenchmarkRunner(config=config).run(dataset=sample_dataset)
+
+    assert [(r.chunking_strategy, r.retrieval_strategy) for r in report.results] == [
+        ("fixed", "bm25"),
+        ("fixed", "tfidf"),
+    ]

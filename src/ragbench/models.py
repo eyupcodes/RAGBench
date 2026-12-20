@@ -2,7 +2,7 @@
 
 from typing import Annotated, Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class Document(BaseModel):
@@ -97,6 +97,23 @@ class BenchmarkConfig(BaseModel):
     reranker_model_name: str | None = Field(
         None, description="Optional model name for cross-encoder reranker"
     )
+
+    @field_validator(
+        "chunking_strategies", "retrieval_strategies", "vector_model_names"
+    )
+    @classmethod
+    def _drop_repeated_names(cls, names: list[str] | None) -> list[str] | None:
+        """Keep the first of each repeated name so no combination runs twice."""
+        if names is None:
+            return None
+        seen: set[str] = set()
+        unique: list[str] = []
+        for name in names:
+            key = name.strip().lower()
+            if key not in seen:
+                seen.add(key)
+                unique.append(name)
+        return unique
 
 
 class EvaluationMetrics(BaseModel):

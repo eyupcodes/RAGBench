@@ -619,3 +619,13 @@ def test_cli_rejects_a_query_without_relevant_doc_ids(tmp_path, capsys):
     assert exit_code == 1
     assert "without relevant_doc_ids: 'q1'" in captured.err
     assert captured.out == ""
+
+
+def test_cli_repeated_strategy_names_print_one_row(tiny_dataset, capsys):
+    exit_code = main(
+        ["-d", str(tiny_dataset), "-c", "fixed", "fixed", "-r", "bm25", "bm25"]
+        + ["--json"]
+    )
+
+    assert exit_code == 0
+    assert len(json.loads(capsys.readouterr().out)["results"]) == 1
