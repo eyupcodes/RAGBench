@@ -80,6 +80,12 @@ Paylaşılabilir, tek dosyalık bir HTML karşılaştırma raporu için `--html`
 ragbench --dataset examples/data/sample_tech_docs.json --html report.html
 ```
 
+Sonuçları elektronik tabloda ya da pandas ile incelemek için `--csv` düz bir tablo yazar: her strateji kombinasyonu için bir satır, her metrik ve her k için bir sütun (`recall@1`, `precision@3`, `ndcg@5`, `hit@5`, ardından `mrr`, `avg_latency_ms`, `answer_score`). `=`, `+`, `-` veya `@` ile başlayan metin hücrelerinin önüne tek tırnak konur, böylece elektronik tablo bunları formül olarak çalıştırmaz:
+
+```bash
+ragbench --dataset examples/data/sample_tech_docs.json --csv results.csv
+```
+
 `--json` yazdığı stdout'u yalnızca JSON olarak tutar ("Report saved" bildirimi stderr'e gider), bu yüzden doğrudan `jq`'ya yönlendirilebilir. Geçersiz seçenekler (bilinmeyen strateji, `--chunk-overlap >= --chunk-size`, yazılamayan `--output`) traceback yerine `Error: ...` mesajı ve çıkış kodu 1 verir; `--k-values`, `--chunk-size` ve `--rrf-k` pozitif, `--chunk-overlap` negatif olmayan tam sayı olmalıdır (çıkış kodu 2).
 
 `--vector-model` ile istenen gömme modeli yüklenemezse (paket eksik, model adı yanlış, ağ yok) `vector` stratejisi TF-IDF'e döner; bu durum stderr'e `Warning: ...` olarak yazılır, JSON çıktısında `embedding_fallback` alanında görünür ve HTML raporunda gömme hücresi `(TF-IDF fallback)` ile işaretlenir.
