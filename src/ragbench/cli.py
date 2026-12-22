@@ -8,6 +8,7 @@ from pathlib import Path
 
 from ragbench import __version__
 from ragbench.benchmark import BenchmarkRunner
+from ragbench.csv_report import render_csv
 from ragbench.dataset import load_dataset_from_json
 from ragbench.html_report import render_html
 from ragbench.models import BenchmarkConfig, BenchmarkReport
@@ -181,6 +182,12 @@ def parse_args(args: list[str] | None = None) -> argparse.Namespace:
         help="Path to save a self-contained HTML comparison report",
     )
     parser.add_argument(
+        "--csv",
+        type=str,
+        default=None,
+        help="Path to save a flat CSV table (one row per strategy combination)",
+    )
+    parser.add_argument(
         "--json",
         action="store_true",
         help="Output raw JSON to stdout instead of ASCII table",
@@ -208,12 +215,16 @@ def _same_file(first: Path, second: Path) -> bool:
 def _output_clash(parsed: argparse.Namespace) -> str | None:
     """Name two paths that are one file, where writing would destroy the first.
 
-    Checks each report against the dataset and ``--html`` against ``--output``.
+    Checks each report against the dataset and each report against the ones
+    before it (``--output``, ``--html``, ``--csv``).
     """
     pairs = (
         ("report", parsed.output, "dataset", parsed.dataset),
         ("HTML report", parsed.html, "dataset", parsed.dataset),
+        ("CSV report", parsed.csv, "dataset", parsed.dataset),
         ("HTML report", parsed.html, "report", parsed.output),
+        ("CSV report", parsed.csv, "report", parsed.output),
+        ("CSV report", parsed.csv, "HTML report", parsed.html),
     )
     for label, path, other_label, other in pairs:
         if path and other and _same_file(Path(path), Path(other)):
@@ -225,7 +236,11 @@ def main(args: list[str] | None = None) -> int:
     parsed = parse_args(args)
 
     # Fail before a long benchmark, not after it.
-    for label, path in (("report", parsed.output), ("HTML report", parsed.html)):
+    for label, path in (
+        ("report", parsed.output),
+        ("HTML report", parsed.html),
+        ("CSV report", parsed.csv),
+    ):
         problem = _output_path_problem(Path(path)) if path else None
         if problem:
             print(f"Error: cannot write {label} to {path}: {problem}", file=sys.stderr)
@@ -289,6 +304,7 @@ def main(args: list[str] | None = None) -> int:
     outputs: tuple[tuple[str, str | None, Callable[[], str]], ...] = (
         ("report", parsed.output, lambda: report.model_dump_json(indent=2)),
         ("HTML report", parsed.html, lambda: render_html(report)),
+        ("CSV report", parsed.csv, lambda: render_csv(report)),
     )
     for label, path, content in outputs:
         if not path:

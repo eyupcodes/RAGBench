@@ -376,7 +376,40 @@ def test_cli_unwritable_html_reports_an_error(tiny_dataset, tmp_path, capsys):
     assert "Error: cannot write HTML report" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("option", ["-o", "--html"])
+def test_cli_csv_writes_one_row_per_strategy(tiny_dataset, tmp_path, capsys):
+    csv_file = tmp_path / "out" / "report.csv"
+
+    exit_code = main(
+        ["-d", str(tiny_dataset), "-c", "fixed", "recursive", "-r", "tfidf"]
+        + ["--csv", str(csv_file)]
+    )
+
+    assert exit_code == 0
+    lines = csv_file.read_text(encoding="utf-8").splitlines()
+    assert lines[0].startswith("chunking,retrieval,reranking,embedding_model")
+    assert [line.split(",")[:2] for line in lines[1:]] == [
+        ["fixed", "tfidf"],
+        ["recursive", "tfidf"],
+    ]
+    captured = capsys.readouterr()
+    assert "RAGBench Evaluation Report" in captured.out
+    assert f"CSV report saved to {csv_file}" in captured.err
+
+
+def test_cli_refuses_csv_at_the_path_of_another_report(tiny_dataset, tmp_path, capsys):
+    report = tmp_path / "report.out"
+
+    for other in ("-o", "--html"):
+        exit_code = main(
+            ["-d", str(tiny_dataset), other, str(report), "--csv", str(report)]
+        )
+
+        assert exit_code == 1
+        assert "CSV report path" in capsys.readouterr().err
+        assert not report.exists()
+
+
+@pytest.mark.parametrize("option", ["-o", "--html", "--csv"])
 def test_cli_bad_output_path_fails_before_benchmarking(
     option, tiny_dataset, tmp_path, capsys, monkeypatch
 ):
@@ -494,7 +527,7 @@ def test_cli_does_not_warn_without_a_requested_model(tiny_dataset, capsys):
     assert "Warning" not in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("option", ["-o", "--html"])
+@pytest.mark.parametrize("option", ["-o", "--html", "--csv"])
 def test_cli_refuses_report_that_is_the_dataset(
     option, tiny_dataset, capsys, monkeypatch
 ):
