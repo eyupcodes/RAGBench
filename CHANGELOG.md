@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `ragbench --csv PATH` saves a flat table with one row per strategy combination and one column per metric and k (`recall@K`, `precision@K`, `ndcg@K`, `hit@K`, `mrr`, `avg_latency_ms`, `answer_score`); text cells that start with `=`, `+`, `-` or `@` are quoted so a spreadsheet does not run them, and the path is checked before the benchmark starts like `--output` and `--html` (#84).
 - `RecursiveCharacterChunker` records `start_char`/`end_char` in chunk metadata, like `FixedSizeChunker`, so `document.text[start_char:end_char]` equals the chunk text (#66).
 - The package ships a PEP 561 `py.typed` marker (included in the wheel), so type checkers use its annotations in downstream projects (#56).
 
