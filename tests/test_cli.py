@@ -662,3 +662,79 @@ def test_cli_repeated_strategy_names_print_one_row(tiny_dataset, capsys):
 
     assert exit_code == 0
     assert len(json.loads(capsys.readouterr().out)["results"]) == 1
+
+
+@pytest.fixture
+def docs_and_queries(tmp_path):
+    docs = tmp_path / "corpus"
+    docs.mkdir()
+    (docs / "python.md").write_text("Python is a programming language.", "utf-8")
+    (docs / "rust.txt").write_text("Rust is a systems language.", "utf-8")
+    queries = tmp_path / "queries.json"
+    queries.write_text(
+        json.dumps(
+            [{"id": "q1", "query": "systems language", "relevant_doc_ids": ["rust"]}]
+        ),
+        encoding="utf-8",
+    )
+    return docs, queries
+
+
+def test_cli_loads_a_documents_directory_with_queries(docs_and_queries, capsys):
+    docs, queries = docs_and_queries
+
+    exit_code = main(
+        ["--docs-dir", str(docs), "--queries", str(queries)]
+        + ["-c", "fixed", "-r", "bm25", "--json"]
+    )
+
+    assert exit_code == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["dataset_name"] == "corpus"
+    assert report["num_documents"] == 2
+    assert report["num_queries"] == 1
+    assert report["results"][0]["metrics"]["mrr"] == 1.0
+
+
+def test_cli_docs_dir_errors_exit_1(docs_and_queries, tmp_path, capsys):
+    docs, queries = docs_and_queries
+
+    missing_dir = main(
+        ["--docs-dir", str(tmp_path / "nope"), "--queries", str(queries)]
+    )
+    missing_queries = main(["--docs-dir", str(docs), "--queries", str(tmp_path / "q")])
+
+    assert missing_dir == 1
+    assert missing_queries == 1
+    assert capsys.readouterr().err.count("Error loading dataset") == 2
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        ["--dataset", "d.json", "--docs-dir", "docs"],
+        ["--dataset", "d.json", "--queries", "q.json"],
+        ["--docs-dir", "docs"],
+        ["--queries", "q.json"],
+        [],
+    ],
+)
+def test_cli_requires_exactly_one_dataset_source(extra, capsys):
+    with pytest.raises(SystemExit) as exc:
+        main(extra)
+
+    assert exc.value.code == 2
+    assert "--dataset" in capsys.readouterr().err
+
+
+def test_cli_refuses_a_report_that_is_the_queries_file(docs_and_queries, capsys):
+    docs, queries = docs_and_queries
+    before = queries.read_text("utf-8")
+
+    exit_code = main(
+        ["--docs-dir", str(docs), "--queries", str(queries), "-o", str(queries)]
+    )
+
+    assert exit_code == 1
+    assert "same file as the queries file" in capsys.readouterr().err
+    assert queries.read_text("utf-8") == before

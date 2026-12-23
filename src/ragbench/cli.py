@@ -9,7 +9,7 @@ from pathlib import Path
 from ragbench import __version__
 from ragbench.benchmark import BenchmarkRunner
 from ragbench.csv_report import render_csv
-from ragbench.dataset import load_dataset_from_json
+from ragbench.dataset import load_dataset_from_directory, load_dataset_from_json
 from ragbench.html_report import render_html
 from ragbench.models import BenchmarkConfig, BenchmarkReport
 
@@ -102,7 +102,24 @@ def parse_args(args: list[str] | None = None) -> argparse.Namespace:
         "--version", "-v", action="version", version=f"ragbench {__version__}"
     )
     parser.add_argument(
-        "--dataset", "-d", type=str, required=True, help="Path to JSON dataset file"
+        "--dataset",
+        "-d",
+        type=str,
+        default=None,
+        help="Path to JSON dataset file (or use --docs-dir with --queries)",
+    )
+    parser.add_argument(
+        "--docs-dir",
+        type=str,
+        default=None,
+        help="Directory of .txt/.md documents (file name without extension is the "
+        "document ID); requires --queries",
+    )
+    parser.add_argument(
+        "--queries",
+        type=str,
+        default=None,
+        help="Path to the queries JSON file that goes with --docs-dir",
     )
     parser.add_argument(
         "--chunkers",
@@ -193,7 +210,12 @@ def parse_args(args: list[str] | None = None) -> argparse.Namespace:
         help="Output raw JSON to stdout instead of ASCII table",
     )
 
-    return parser.parse_args(args)
+    parsed = parser.parse_args(args)
+    if parsed.dataset and (parsed.docs_dir or parsed.queries):
+        parser.error("--dataset cannot be combined with --docs-dir or --queries")
+    if not parsed.dataset and not (parsed.docs_dir and parsed.queries):
+        parser.error("give --dataset, or both --docs-dir and --queries")
+    return parsed
 
 
 def _output_path_problem(path: Path) -> str | None:
@@ -218,10 +240,12 @@ def _output_clash(parsed: argparse.Namespace) -> str | None:
     Checks each report against the dataset and each report against the ones
     before it (``--output``, ``--html``, ``--csv``).
     """
+    source_label = "dataset" if parsed.dataset else "queries file"
+    source = parsed.dataset or parsed.queries
     pairs = (
-        ("report", parsed.output, "dataset", parsed.dataset),
-        ("HTML report", parsed.html, "dataset", parsed.dataset),
-        ("CSV report", parsed.csv, "dataset", parsed.dataset),
+        ("report", parsed.output, source_label, source),
+        ("HTML report", parsed.html, source_label, source),
+        ("CSV report", parsed.csv, source_label, source),
         ("HTML report", parsed.html, "report", parsed.output),
         ("CSV report", parsed.csv, "report", parsed.output),
         ("CSV report", parsed.csv, "HTML report", parsed.html),
@@ -251,13 +275,22 @@ def main(args: list[str] | None = None) -> int:
         print(f"Error: {clash}", file=sys.stderr)
         return 1
 
-    dataset_path = Path(parsed.dataset)
-    if not dataset_path.exists():
-        print(f"Error: Dataset file not found at '{parsed.dataset}'", file=sys.stderr)
-        return 1
+    if parsed.dataset:
+        dataset_path = Path(parsed.dataset)
+        if not dataset_path.exists():
+            print(
+                f"Error: Dataset file not found at '{parsed.dataset}'", file=sys.stderr
+            )
+            return 1
 
     try:
-        dataset = load_dataset_from_json(dataset_path)
+        dataset = (
+            load_dataset_from_json(parsed.dataset)
+            if parsed.dataset
+            else load_dataset_from_directory(
+                parsed.docs_dir, parsed.queries, dataset_name=Path(parsed.docs_dir).name
+            )
+        )
     except Exception as e:
         print(f"Error loading dataset: {e}", file=sys.stderr)
         return 1
