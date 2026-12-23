@@ -86,6 +86,12 @@ Sonuçları elektronik tabloda ya da pandas ile incelemek için `--csv` düz bir
 ragbench --dataset examples/data/sample_tech_docs.json --csv results.csv
 ```
 
+Belgeleriniz tek bir JSON yerine bir klasörde `.txt`/`.md` dosyaları olarak duruyorsa `--dataset` yerine `--docs-dir` ile `--queries` verin: dosya adı (uzantısız) belge kimliği olur ve sorgular `queries.json` içinden okunur (liste ya da `{"queries": [...]}`; her sorgunun `relevant_doc_ids` alanı dosya adlarına karşılık gelmelidir). Kaynak olarak yalnızca `--dataset` ya da `--docs-dir` + `--queries` çifti verilebilir; karışık ya da eksik kullanım çıkış kodu 2 verir. Alt klasörler de taranır.
+
+```bash
+ragbench --docs-dir corpus/ --queries queries.json --chunkers recursive --retrievers bm25
+```
+
 `--json` yazdığı stdout'u yalnızca JSON olarak tutar ("Report saved" bildirimi stderr'e gider), bu yüzden doğrudan `jq`'ya yönlendirilebilir. Geçersiz seçenekler (bilinmeyen strateji, `--chunk-overlap >= --chunk-size`, yazılamayan `--output`) traceback yerine `Error: ...` mesajı ve çıkış kodu 1 verir; `--k-values`, `--chunk-size` ve `--rrf-k` pozitif, `--chunk-overlap` negatif olmayan tam sayı olmalıdır (çıkış kodu 2).
 
 `--vector-model` ile istenen gömme modeli yüklenemezse (paket eksik, model adı yanlış, ağ yok) `vector` stratejisi TF-IDF'e döner; bu durum stderr'e `Warning: ...` olarak yazılır, JSON çıktısında `embedding_fallback` alanında görünür ve HTML raporunda gömme hücresi `(TF-IDF fallback)` ile işaretlenir.
