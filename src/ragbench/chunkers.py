@@ -150,6 +150,9 @@ class RecursiveCharacterChunker(BaseChunker):
 
         current_chunk: list[str] = []
         current_length = 0
+        # False while the chunk holds only carried-over overlap and whitespace;
+        # flushing it would repeat the previous chunk.
+        has_new_text = False
 
         for piece in good_splits:
             piece_len = len(piece)
@@ -158,10 +161,11 @@ class RecursiveCharacterChunker(BaseChunker):
             if current_length + piece_len + sep_len <= self.chunk_size:
                 current_chunk.append(piece)
                 current_length += piece_len + sep_len
+                has_new_text = has_new_text or bool(piece.strip())
             else:
                 if current_chunk:
                     joined = join_separator.join(current_chunk).strip()
-                    if joined:
+                    if joined and has_new_text:
                         final_chunks.append(joined)
 
                     overlap_chunk: list[str] = []
@@ -192,8 +196,9 @@ class RecursiveCharacterChunker(BaseChunker):
                 current_length += len(piece) + (
                     len(join_separator) if len(current_chunk) > 1 else 0
                 )
+                has_new_text = bool(piece.strip())
 
-        if current_chunk:
+        if current_chunk and has_new_text:
             joined = join_separator.join(current_chunk).strip()
             if joined:
                 final_chunks.append(joined)
@@ -206,11 +211,9 @@ class RecursiveCharacterChunker(BaseChunker):
 
         Whitespace runs in the chunk match any whitespace run in the source, so a
         chunk whose pieces were re-joined with a single separator still maps back
-        to its verbatim span.
+        to its verbatim span. A single search finds the earliest such span; an exact
+        ``str.find`` first would skip it for a later exact match of the collapsed text.
         """
-        start = text.find(chunk_text, cursor)
-        if start != -1:
-            return start, start + len(chunk_text)
         pattern = r"\s+".join(re.escape(token) for token in chunk_text.split())
         match = re.compile(pattern).search(text, cursor)
         return (match.start(), match.end()) if match else None
@@ -259,7 +262,7 @@ class RecursiveCharacterChunker(BaseChunker):
             # start after the previous start and at most ``chunk_overlap`` characters
             # (plus collapsed whitespace) before the previous end.
             span = self._locate(text, chunk_text, cursor)
-            if span is None and self.chunk_overlap and cursor > floor:
+            if span is None and self.chunk_overlap and cursor >= floor:
                 # Overlap pieces are re-joined with separators that the overlap
                 # budget does not count, so fall back to the widest window.
                 span = self._locate(text, chunk_text, floor)
@@ -280,7 +283,7 @@ class RecursiveCharacterChunker(BaseChunker):
                     cursor = max(start + 1, end - self.chunk_overlap - collapsed)
                 else:
                     cursor = end
-                floor = start + 1
+                floor = start
             for piece_text, piece_metadata in pieces:
                 chunks.append(
                     Chunk(

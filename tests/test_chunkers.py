@@ -310,3 +310,45 @@ def test_recursive_chunks_stay_within_chunk_size_on_random_text():
                 assert text[span] == chunk.text
         kept = "".join("".join(c.text.split()) for c in chunks)
         assert len("".join(text.split())) <= len(kept)
+
+
+def test_recursive_does_not_repeat_overlap_after_trailing_whitespace():
+    chunker = RecursiveCharacterChunker(chunk_size=8, chunk_overlap=6)
+
+    chunks = chunker.chunk_document(Document(id="d", text="\n  \nalpha\n "))
+
+    assert [(c.text, c.metadata["start_char"]) for c in chunks] == [("alpha", 4)]
+
+
+def test_recursive_chunk_offsets_use_earliest_whitespace_tolerant_match():
+    # "xxxxx be" (one space) also occurs exactly later in the text, but the first
+    # chunk is the earlier span with three spaces.
+    text = "xxxxx   be alphaxxxxx begamma. "
+    chunker = RecursiveCharacterChunker(chunk_size=11, chunk_overlap=9)
+
+    chunks = chunker.chunk_document(Document(id="d", text=text))
+
+    assert [(c.text, c.metadata["start_char"]) for c in chunks] == [
+        ("xxxxx   be", 0),
+        ("alphaxxxxx", 11),
+        ("begamma.", 22),
+    ]
+
+
+def test_recursive_chunks_of_small_random_text_all_have_offsets():
+    rng = random.Random(3)
+    pieces = ["alpha", "be", "gamma.", "Ünal?", "xxxx", "\n", " "]
+    for _ in range(500):
+        text = "".join(
+            rng.choice(pieces) + rng.choice([" ", "", "\n"])
+            for _ in range(rng.randint(1, 10))
+        )
+        chunk_size = rng.randint(2, 25)
+        chunk_overlap = rng.randint(0, chunk_size - 1)
+        chunker = RecursiveCharacterChunker(chunk_size, chunk_overlap)
+
+        chunks = chunker.chunk_document(Document(id="d", text=text))
+
+        for chunk in chunks:
+            span = slice(chunk.metadata["start_char"], chunk.metadata["end_char"])
+            assert text[span] == chunk.text, (text, chunk_size, chunk_overlap)
