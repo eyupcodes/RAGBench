@@ -215,6 +215,30 @@ class RecursiveCharacterChunker(BaseChunker):
         match = re.compile(pattern).search(text, cursor)
         return (match.start(), match.end()) if match else None
 
+    def _fit(self, text: str, start: int, end: int) -> list[tuple[int, int]]:
+        """Split the source span ``[start, end)`` into spans of at most ``chunk_size``.
+
+        Chunks are measured with their separators collapsed to one character but
+        reported with the verbatim source text, so a run of whitespace can push a
+        chunk past ``chunk_size``. Such a span is cut at its last whitespace that
+        fits (or hard cut when there is none); the cut whitespace is dropped.
+        """
+        spans: list[tuple[int, int]] = []
+        while end - start > self.chunk_size:
+            limit = start + self.chunk_size
+            cut = max(
+                (i for i in range(start + 1, limit + 1) if text[i].isspace()),
+                default=limit,
+            )
+            piece_end = len(text[start:cut].rstrip()) + start
+            spans.append((start, piece_end))
+            start = cut
+            while start < end and text[start].isspace():
+                start += 1
+        if start < end:
+            spans.append((start, end))
+        return spans
+
     def chunk_document(self, document: Document) -> list[Chunk]:
         text = document.text
         if not text.strip():
@@ -225,7 +249,7 @@ class RecursiveCharacterChunker(BaseChunker):
         cursor = 0
         floor = 0
 
-        for idx, raw_chunk in enumerate(raw_chunks):
+        for raw_chunk in raw_chunks:
             chunk_text = raw_chunk.strip()
             if not chunk_text:
                 continue
@@ -239,28 +263,34 @@ class RecursiveCharacterChunker(BaseChunker):
                 # Overlap pieces are re-joined with separators that the overlap
                 # budget does not count, so fall back to the widest window.
                 span = self._locate(text, chunk_text, floor)
+            pieces: list[tuple[str, dict[str, Any]]] = [(chunk_text, metadata)]
             if span is not None:
                 start, end = span
                 # Pieces are re-joined with one separator, which collapses runs
                 # of whitespace; use the verbatim source span instead.
                 collapsed = (end - start) - len(chunk_text)
-                chunk_text = text[start:end]
-                metadata["start_char"] = start
-                metadata["end_char"] = end
+                pieces = [
+                    (
+                        text[a:b],
+                        {**metadata, "start_char": a, "end_char": b},
+                    )
+                    for a, b in self._fit(text, start, end)
+                ]
                 if self.chunk_overlap:
                     cursor = max(start + 1, end - self.chunk_overlap - collapsed)
                 else:
                     cursor = end
                 floor = start + 1
-            chunks.append(
-                Chunk(
-                    id=f"{document.id}_chunk_{idx}",
-                    doc_id=document.id,
-                    text=chunk_text,
-                    chunk_index=idx,
-                    metadata=metadata,
+            for piece_text, piece_metadata in pieces:
+                chunks.append(
+                    Chunk(
+                        id=f"{document.id}_chunk_{len(chunks)}",
+                        doc_id=document.id,
+                        text=piece_text,
+                        chunk_index=len(chunks),
+                        metadata=piece_metadata,
+                    )
                 )
-            )
 
         return chunks
 

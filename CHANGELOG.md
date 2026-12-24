@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `RecursiveCharacterChunker` no longer returns a chunk longer than `chunk_size` when the text contains runs of whitespace; an over-long verbatim span is cut at the last whitespace that fits, and `start_char`/`end_char` still index the source (#88).
 - A chunker, retriever or vector model name that is repeated on the command line or in `BenchmarkConfig` (case-insensitively) is benchmarked once, so the report no longer has duplicate rows and the run does no repeated work (#82).
 - A query with a missing or empty `relevant_doc_ids` is rejected with a `DatasetLoadError` naming the query IDs when a dataset or queries file is loaded; before, it scored 0 for every strategy and silently pulled all averages down (#80).
 - `RecursiveCharacterChunker` no longer emits a duplicate tail chunk when it hard-splits a piece longer than `chunk_size` that has no finer separator left; the last window that already reaches the end of the piece is the final one (#78).

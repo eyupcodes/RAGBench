@@ -1,5 +1,7 @@
 """Tests for chunking strategies."""
 
+import random
+
 import pytest
 
 from ragbench.chunkers import (
@@ -269,3 +271,42 @@ def test_recursive_hard_split_chunks_are_not_contained_in_each_other(
         assert following[1] > previous[1], f"chunk {following} adds no text"
     assert spans[0][0] == 0
     assert spans[-1][1] == len(text)
+
+
+def test_recursive_chunks_stay_within_chunk_size_on_whitespace_runs():
+    chunker = RecursiveCharacterChunker(chunk_size=5, chunk_overlap=1)
+    text = "be   xx\n"
+
+    chunks = chunker.chunk_document(Document(id="d", text=text))
+
+    assert [c.text for c in chunks] == ["be", "xx"]
+    assert [(c.metadata["start_char"], c.metadata["end_char"]) for c in chunks] == [
+        (0, 2),
+        (5, 7),
+    ]
+    assert [c.chunk_index for c in chunks] == [0, 1]
+    assert [c.id for c in chunks] == ["d_chunk_0", "d_chunk_1"]
+
+
+def test_recursive_chunks_stay_within_chunk_size_on_random_text():
+    rng = random.Random(7)
+    pieces = ["alpha", "be", "gamma.", "Ünal?", "x" * 17, "\n", "\n\n", " "]
+    for _ in range(300):
+        text = "".join(
+            rng.choice(pieces) + rng.choice([" ", "", "  ", "\n"])
+            for _ in range(rng.randint(1, 40))
+        )
+        chunk_size = rng.randint(2, 40)
+        chunk_overlap = rng.randint(0, chunk_size - 1)
+        chunker = RecursiveCharacterChunker(chunk_size, chunk_overlap)
+
+        chunks = chunker.chunk_document(Document(id="d", text=text))
+
+        assert [c.chunk_index for c in chunks] == list(range(len(chunks)))
+        for chunk in chunks:
+            assert len(chunk.text) <= chunk_size, (text, chunk_size, chunk_overlap)
+            if "start_char" in chunk.metadata:
+                span = slice(chunk.metadata["start_char"], chunk.metadata["end_char"])
+                assert text[span] == chunk.text
+        kept = "".join("".join(c.text.split()) for c in chunks)
+        assert len("".join(text.split())) <= len(kept)
