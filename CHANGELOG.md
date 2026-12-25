@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `SentenceChunker` and `--chunkers sentence` pack whole sentences up to `chunk_size`, overlap by whole trailing sentences, keep abbreviations such as `Dr.` and `vb.` inside a sentence, cut a sentence longer than `chunk_size` at whitespace and record `start_char`/`end_char` like the other chunkers (#92).
 - `ragbench --docs-dir DIR --queries FILE` loads a directory of `.txt`/`.md` documents (file name without extension is the document ID) with a queries JSON file, instead of `--dataset`; exactly one of the two sources is required, and a report path that is the queries file is refused like one that is the dataset (#86).
 - `ragbench --csv PATH` saves a flat table with one row per strategy combination and one column per metric and k (`recall@K`, `precision@K`, `ndcg@K`, `hit@K`, `mrr`, `avg_latency_ms`, `answer_score`); text cells that start with `=`, `+`, `-` or `@` are quoted so a spreadsheet does not run them, and the path is checked before the benchmark starts like `--output` and `--html` (#84).
 - `RecursiveCharacterChunker` records `start_char`/`end_char` in chunk metadata, like `FixedSizeChunker`, so `document.text[start_char:end_char]` equals the chunk text (#66).
