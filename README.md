@@ -8,7 +8,7 @@ A modular, lightweight benchmark toolkit for systematically comparing **chunking
 
 **RAGBench**, RAG (Retrieval-Augmented Generation) sistemlerinde kullanılan farklı metin bölme (chunking) ve arama/erişim (retrieval) tekniklerini aynı veri seti üzerinde deterministik olarak karşılaştırır.
 
-- **Chunking Stratejileri**: Fixed-size windowing vs. Recursive structural boundaries.
+- **Chunking Stratejileri**: Fixed-size windowing, Recursive structural boundaries ve Sentence (cümle sınırlarını koruyan; `Dr.`, `vb.` gibi kısaltmalarda bölmez, overlap tam cümlelerden oluşur).
 - **Retrieval Stratejileri**: Okapi BM25 keyword matching vs. Sparse TF-IDF cosine vs. Dense sentence-transformer embeddings vs. Hybrid RRF fusion.
 - **Doğruluk ve Hız Metrikleri**: Recall@K, Precision@K, Hit@K, nDCG@K, MRR (Mean Reciprocal Rank), query latency (ms) ve isteğe bağlı answer generation evaluation hooks.
 
@@ -168,7 +168,7 @@ Veri setinizi basit bir JSON dosyası olarak hazırlayabilirsiniz:
 │      Chunking Engine         │      Retrieval Engine        │
 │  - FixedSizeChunker          │  - BM25Retriever             │
 │  - RecursiveCharacterChunker │  - TFIDFVectorRetriever      │
-│                              │  - HybridRetriever (RRF)       │
+│  - SentenceChunker           │  - HybridRetriever (RRF)       │
 │                              │  - VectorRetriever (dense)   │
 ├──────────────────────────────┴──────────────────────────────┤
 │                     Evaluation Engine                       │
@@ -191,6 +191,7 @@ pytest --cov=ragbench --cov-report=term-missing
 
 - [x] V1 — Dataset loader (JSON & Directory)
 - [x] V1 — 2 Chunking strategy (`fixed`, `recursive`)
+- [x] V2 — Sentence-aware chunking (`sentence`)
 - [x] V1 — BM25 (Okapi & pure-Python fallback)
 - [x] V1 — Vector retrieval (TF-IDF cosine & SentenceTransformers)
 - [x] V1 — Evaluation metrics (Recall@K, Precision@K, MRR, Latency)

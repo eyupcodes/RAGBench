@@ -738,3 +738,13 @@ def test_cli_refuses_a_report_that_is_the_queries_file(docs_and_queries, capsys)
     assert exit_code == 1
     assert "same file as the queries file" in capsys.readouterr().err
     assert queries.read_text("utf-8") == before
+
+
+def test_cli_reports_the_sentence_chunker(tiny_dataset, capsys):
+    exit_code = main(
+        ["-d", str(tiny_dataset), "-c", "sentence", "-r", "bm25", "--json"]
+    )
+
+    assert exit_code == 0
+    report = json.loads(capsys.readouterr().out)
+    assert [r["chunking_strategy"] for r in report["results"]] == ["sentence"]
