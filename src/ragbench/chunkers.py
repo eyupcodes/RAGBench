@@ -298,6 +298,112 @@ class RecursiveCharacterChunker(BaseChunker):
         return chunks
 
 
+class SentenceChunker(BaseChunker):
+    """Pack whole sentences into chunks of at most ``chunk_size`` characters.
+
+    Sentences end at ``.``, ``!``, ``?`` or ``…`` followed by whitespace, except
+    after common abbreviations (``Dr.``, ``vb.``, ``e.g.``) and single initials.
+    The overlap is made of whole trailing sentences that fit in ``chunk_overlap``
+    characters. A sentence longer than ``chunk_size`` is cut at whitespace.
+    Chunk text is the verbatim source span, so
+    ``document.text[start_char:end_char] == chunk.text``.
+    """
+
+    ABBREVIATIONS = frozenset(
+        {
+            "dr", "prof", "doç", "sn", "sayın", "mr", "mrs", "ms", "st", "vs",
+            "vb", "vd", "bkz", "yy", "no", "tel", "örn", "e.g", "i.e", "etc",
+            "cf", "approx",
+        }
+    )  # fmt: skip
+    _BOUNDARY = re.compile(r"[.!?…]+[\"')\]]*(?=\s)")
+
+    def _sentence_spans(self, text: str) -> list[tuple[int, int]]:
+        spans: list[tuple[int, int]] = []
+        start = 0
+        for match in self._BOUNDARY.finditer(text):
+            if self._is_abbreviation(text, match):
+                continue
+            spans.append((start, match.end()))
+            start = match.end()
+            while start < len(text) and text[start].isspace():
+                start += 1
+        if start < len(text):
+            spans.append((start, len(text)))
+        return [(a, b) for a, b in spans if text[a:b].strip()]
+
+    def _is_abbreviation(self, text: str, match: re.Match[str]) -> bool:
+        if not match.group().startswith(".") or match.group().count(".") > 1:
+            return False
+        word = re.search(r"[\w.]+$", text[: match.start()])
+        if word is None:
+            return False
+        token = word.group().casefold()
+        return len(token) == 1 or token in self.ABBREVIATIONS
+
+    def _cut(self, text: str, start: int, end: int) -> list[tuple[int, int]]:
+        """Cut one over-long sentence into spans of at most ``chunk_size``."""
+        spans: list[tuple[int, int]] = []
+        while end - start > self.chunk_size:
+            limit = start + self.chunk_size
+            cut = max(
+                (i for i in range(start + 1, limit + 1) if text[i].isspace()),
+                default=limit,
+            )
+            spans.append((start, len(text[start:cut].rstrip()) + start))
+            start = cut
+            while start < end and text[start].isspace():
+                start += 1
+        if start < end:
+            spans.append((start, end))
+        return spans
+
+    def chunk_document(self, document: Document) -> list[Chunk]:
+        text = document.text
+        sentences: list[tuple[int, int]] = []
+        for a, b in self._sentence_spans(text):
+            sentences.extend(self._cut(text, a, b))
+
+        spans: list[tuple[int, int]] = []
+        first = 0
+        while first < len(sentences):
+            last = first
+            while (
+                last + 1 < len(sentences)
+                and sentences[last + 1][1] - sentences[first][0] <= self.chunk_size
+            ):
+                last += 1
+            spans.append((sentences[first][0], sentences[last][1]))
+            if last + 1 >= len(sentences):
+                break
+            # Restart at the earliest sentence that keeps the overlap small enough
+            # and still leaves room for the next new sentence; always move forward.
+            nxt = last + 1
+            while (
+                nxt - 1 > first
+                and sentences[last][1] - sentences[nxt - 1][0] <= self.chunk_overlap
+                and sentences[last + 1][1] - sentences[nxt - 1][0] <= self.chunk_size
+            ):
+                nxt -= 1
+            first = nxt
+
+        return [
+            Chunk(
+                id=f"{document.id}_chunk_{index}",
+                doc_id=document.id,
+                text=text[a:b],
+                chunk_index=index,
+                metadata={
+                    **document.metadata,
+                    "start_char": a,
+                    "end_char": b,
+                    "chunker": "sentence",
+                },
+            )
+            for index, (a, b) in enumerate(spans)
+        ]
+
+
 def get_chunker(
     name: str, chunk_size: int = 500, chunk_overlap: int = 50
 ) -> BaseChunker:

@@ -7,6 +7,7 @@ import pytest
 from ragbench.chunkers import (
     FixedSizeChunker,
     RecursiveCharacterChunker,
+    SentenceChunker,
     get_chunker,
 )
 from ragbench.models import Document
@@ -352,3 +353,127 @@ def test_recursive_chunks_of_small_random_text_all_have_offsets():
         for chunk in chunks:
             span = slice(chunk.metadata["start_char"], chunk.metadata["end_char"])
             assert text[span] == chunk.text, (text, chunk_size, chunk_overlap)
+
+
+def _sentence_doc(text: str) -> Document:
+    return Document(id="d", text=text)
+
+
+def test_sentence_chunker_packs_whole_sentences():
+    text = "Alpha one. Beta two. Gamma three. Delta four."
+    chunks = SentenceChunker(chunk_size=22, chunk_overlap=0).chunk_document(
+        _sentence_doc(text)
+    )
+    assert [c.text for c in chunks] == [
+        "Alpha one. Beta two.",
+        "Gamma three.",
+        "Delta four.",
+    ]
+    assert all(len(c.text) <= 22 for c in chunks)
+    assert [c.chunk_index for c in chunks] == [0, 1, 2]
+    assert chunks[0].id == "d_chunk_0"
+
+
+def test_sentence_chunker_offsets_match_source():
+    text = "First one.\n\nSecond  one?  Third one!\nFourth."
+    chunks = SentenceChunker(chunk_size=25, chunk_overlap=0).chunk_document(
+        _sentence_doc(text)
+    )
+    assert len(chunks) > 1
+    for chunk in chunks:
+        start, end = chunk.metadata["start_char"], chunk.metadata["end_char"]
+        assert text[start:end] == chunk.text
+        assert chunk.metadata["chunker"] == "sentence"
+
+
+def test_sentence_chunker_overlap_repeats_trailing_sentences():
+    text = "One aa. Two bb. Three cc. Four dd."
+    chunks = SentenceChunker(chunk_size=23, chunk_overlap=9).chunk_document(
+        _sentence_doc(text)
+    )
+    assert [c.text for c in chunks] == [
+        "One aa. Two bb.",
+        "Two bb. Three cc.",
+        "Three cc. Four dd.",
+    ]
+
+
+def test_sentence_chunker_overlap_never_stalls_or_repeats_only_overlap():
+    text = "Short one. " + "word " * 12 + "end."
+    chunks = SentenceChunker(chunk_size=30, chunk_overlap=29).chunk_document(
+        _sentence_doc(text)
+    )
+    texts = [c.text for c in chunks]
+    assert texts[0] == "Short one."
+    assert all(len(t) <= 30 for t in texts)
+    starts = [c.metadata["start_char"] for c in chunks]
+    ends = [c.metadata["end_char"] for c in chunks]
+    assert starts == sorted(set(starts))
+    assert ends == sorted(set(ends))
+    assert ends[-1] == len(text)
+
+
+def test_sentence_chunker_cuts_a_long_sentence_at_whitespace():
+    text = " ".join(["word"] * 20) + "."
+    chunks = SentenceChunker(chunk_size=24, chunk_overlap=0).chunk_document(
+        _sentence_doc(text)
+    )
+    assert len(chunks) > 1
+    assert all(len(c.text) <= 24 for c in chunks)
+    assert " ".join(c.text for c in chunks) == text
+
+
+def test_sentence_chunker_hard_cuts_text_without_whitespace():
+    chunks = SentenceChunker(chunk_size=10, chunk_overlap=0).chunk_document(
+        _sentence_doc("x" * 25)
+    )
+    assert [len(c.text) for c in chunks] == [10, 10, 5]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Dr. Ali geldi. Sonra gitti.",
+        "Elma, armut vb. meyveler aldı. Sonra gitti.",
+        "Prof. Dr. Ayşe geldi. Sonra gitti.",
+        "J. Smith came. Then left.",
+        "Tools, e.g. pytest, help. Then left.",
+    ],
+)
+def test_sentence_chunker_keeps_abbreviations_inside_a_sentence(text):
+    chunks = SentenceChunker(chunk_size=len(text), chunk_overlap=0).chunk_document(
+        _sentence_doc(text)
+    )
+    assert len(chunks) == 1
+    narrow = SentenceChunker(chunk_size=30, chunk_overlap=0).chunk_document(
+        _sentence_doc(text)
+    )
+    assert all(
+        not c.text.endswith(("Dr.", "vb.", "Prof.", "J.", "e.g.")) for c in narrow
+    )
+
+
+def test_sentence_chunker_splits_on_question_exclamation_and_ellipsis():
+    text = "Neden? Çünkü! Belki… Tamam."
+    chunks = SentenceChunker(chunk_size=8, chunk_overlap=0).chunk_document(
+        _sentence_doc(text)
+    )
+    assert [c.text for c in chunks] == ["Neden?", "Çünkü!", "Belki…", "Tamam."]
+
+
+def test_sentence_chunker_handles_closing_quotes_and_missing_final_period():
+    text = 'He said "stop." Then left without a period'
+    chunks = SentenceChunker(chunk_size=20, chunk_overlap=0).chunk_document(
+        _sentence_doc(text)
+    )
+    assert chunks[0].text == 'He said "stop."'
+    assert chunks[-1].text.endswith("period")
+
+
+def test_sentence_chunker_empty_text_has_no_chunks():
+    assert SentenceChunker().chunk_document(_sentence_doc("  \n ")) == []
+
+
+def test_sentence_chunker_validates_sizes():
+    with pytest.raises(ValueError):
+        SentenceChunker(chunk_size=10, chunk_overlap=10)
