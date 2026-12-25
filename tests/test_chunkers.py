@@ -112,7 +112,11 @@ def test_get_chunker_factory():
     c_rec = get_chunker("recursive")
     assert isinstance(c_rec, RecursiveCharacterChunker)
 
-    with pytest.raises(ValueError, match="Unknown chunking strategy"):
+    c_sent = get_chunker(" Sentence ", chunk_size=120, chunk_overlap=10)
+    assert isinstance(c_sent, SentenceChunker)
+    assert (c_sent.chunk_size, c_sent.chunk_overlap) == (120, 10)
+
+    with pytest.raises(ValueError, match="Unknown chunking strategy.*'sentence'"):
         get_chunker("unknown_strategy")
 
 

@@ -415,7 +415,10 @@ def get_chunker(
         return RecursiveCharacterChunker(
             chunk_size=chunk_size, chunk_overlap=chunk_overlap
         )
+    elif clean_name == "sentence":
+        return SentenceChunker(chunk_size=chunk_size, chunk_overlap=chunk_overlap)
     else:
         raise ValueError(
-            f"Unknown chunking strategy '{name}'. Supported strategies: 'fixed', 'recursive'"
+            f"Unknown chunking strategy '{name}'. "
+            "Supported strategies: 'fixed', 'recursive', 'sentence'"
         )

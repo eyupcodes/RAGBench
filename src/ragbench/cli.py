@@ -126,7 +126,7 @@ def parse_args(args: list[str] | None = None) -> argparse.Namespace:
         "-c",
         nargs="+",
         default=["fixed", "recursive"],
-        help="Chunking strategies to evaluate (e.g. fixed recursive)",
+        help="Chunking strategies to evaluate (fixed, recursive, sentence)",
     )
     parser.add_argument(
         "--retrievers",
