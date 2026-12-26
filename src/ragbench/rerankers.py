@@ -8,6 +8,11 @@ from ragbench.models import RetrievalResult
 from ragbench.text import fold_case
 
 
+def _select(results: list[RetrievalResult], top_k: int | None) -> list[RetrievalResult]:
+    """Return the first ``top_k`` results, or all of them when ``top_k`` is ``None``."""
+    return results[:top_k] if top_k is not None else list(results)
+
+
 class BaseReranker(ABC):
     """Abstract base class for candidate reranking."""
 
@@ -33,7 +38,7 @@ class NoOpReranker(BaseReranker):
     ) -> list[RetrievalResult]:
         if not results:
             return []
-        selected = results[:top_k] if top_k is not None else list(results)
+        selected = _select(results, top_k)
         return [
             RetrievalResult(chunk=r.chunk, score=r.score, rank=idx)
             for idx, r in enumerate(selected, start=1)
@@ -64,7 +69,7 @@ class LexicalReranker(BaseReranker):
             scored.append(RetrievalResult(chunk=r.chunk, score=norm_score, rank=0))
 
         scored.sort(key=lambda x: x.score, reverse=True)
-        selected = scored[:top_k] if top_k is not None else scored
+        selected = _select(scored, top_k)
         for idx, item in enumerate(selected, start=1):
             item.rank = idx
         return selected
@@ -112,7 +117,7 @@ class CrossEncoderReranker(BaseReranker):
             for r, s in zip(results, raw_scores, strict=True):
                 scored.append(RetrievalResult(chunk=r.chunk, score=float(s), rank=0))
             scored.sort(key=lambda x: x.score, reverse=True)
-            selected = scored[:top_k] if top_k is not None else scored
+            selected = _select(scored, top_k)
             for idx, item in enumerate(selected, start=1):
                 item.rank = idx
             return selected
