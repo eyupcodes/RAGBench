@@ -218,3 +218,18 @@ def test_get_reranker_factory():
 
     with pytest.raises(ValueError, match="Unknown reranking strategy"):
         get_reranker("invalid_reranker_name")
+
+
+@pytest.mark.parametrize("top_k", [0, -1, -5])
+@pytest.mark.parametrize("make", [NoOpReranker, LexicalReranker, CrossEncoderReranker])
+def test_non_positive_top_k_returns_nothing(sample_candidates, make, top_k):
+    """A negative top_k must not slice from the end and keep most candidates."""
+    reranker = make()
+    assert reranker.rerank("memory safety", sample_candidates, top_k=top_k) == []
+
+
+def test_cross_encoder_model_negative_top_k_returns_nothing(sample_candidates):
+    model = MagicMock()
+    model.predict.return_value = [0.1, 0.9, 0.5]
+    reranker = CrossEncoderReranker(model=model)
+    assert reranker.rerank("memory safety", sample_candidates, top_k=-1) == []
