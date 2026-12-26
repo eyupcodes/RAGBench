@@ -9,8 +9,14 @@ from ragbench.text import fold_case
 
 
 def _select(results: list[RetrievalResult], top_k: int | None) -> list[RetrievalResult]:
-    """Return the first ``top_k`` results, or all of them when ``top_k`` is ``None``."""
-    return results[:top_k] if top_k is not None else list(results)
+    """Return the first ``top_k`` results, or all of them when ``top_k`` is ``None``.
+
+    A ``top_k`` of zero or less selects nothing, like the retrievers; a plain slice
+    would count a negative value from the end and keep most candidates.
+    """
+    if top_k is None:
+        return list(results)
+    return results[:top_k] if top_k > 0 else []
 
 
 class BaseReranker(ABC):
