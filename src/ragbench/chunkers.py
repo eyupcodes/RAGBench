@@ -320,7 +320,7 @@ class SentenceChunker(BaseChunker):
 
     def _sentence_spans(self, text: str) -> list[tuple[int, int]]:
         spans: list[tuple[int, int]] = []
-        start = 0
+        start = len(text) - len(text.lstrip())  # skip leading whitespace
         for match in self._BOUNDARY.finditer(text):
             if self._is_abbreviation(text, match):
                 continue
