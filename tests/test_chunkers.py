@@ -481,3 +481,22 @@ def test_sentence_chunker_empty_text_has_no_chunks():
 def test_sentence_chunker_validates_sizes():
     with pytest.raises(ValueError):
         SentenceChunker(chunk_size=10, chunk_overlap=10)
+
+
+@pytest.mark.parametrize(
+    "text", ["  abcdefgh", "\n\n  abc defgh ijk", "   Hi. Yo.", "  \t\n "]
+)
+def test_sentence_chunker_never_emits_a_blank_chunk_for_leading_whitespace(text):
+    document = _sentence_doc(text)
+    chunks = SentenceChunker(chunk_size=5, chunk_overlap=2).chunk_document(document)
+
+    assert all(chunk.text.strip() for chunk in chunks)
+    assert all(not chunk.text[0].isspace() for chunk in chunks)
+
+
+def test_sentence_chunker_starts_the_first_chunk_at_the_first_character():
+    document = _sentence_doc("  abcdefgh")
+    chunks = SentenceChunker(chunk_size=5, chunk_overlap=2).chunk_document(document)
+
+    assert [chunk.text for chunk in chunks] == ["abcde", "fgh"]
+    assert chunks[0].metadata["start_char"] == 2
