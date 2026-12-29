@@ -349,7 +349,10 @@ def test_load_dataset_from_directory_strips_a_utf8_bom_from_documents(tmp_path):
     doc_dir.mkdir()
     (doc_dir / "intro.txt").write_text("Hello world", encoding="utf-8-sig")
     q_file = tmp_path / "queries.json"
-    q_file.write_text("[]", encoding="utf-8")
+    q_file.write_text(
+        json.dumps([{"id": "q1", "query": "hello", "relevant_doc_ids": ["intro"]}]),
+        encoding="utf-8",
+    )
 
     ds = load_dataset_from_directory(doc_dir, q_file)
     assert ds.documents[0].text == "Hello world"
