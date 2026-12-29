@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A dataset with no queries is rejected with `Dataset has no queries` (exit 1 on the command line) by `load_dataset_from_dict`, `load_dataset_from_json` and `load_dataset_from_directory`; before, `ragbench` exited 0 and printed a table with a blank metrics column (#98).
 - `SentenceChunker` no longer emits an empty first chunk, or a chunk that starts with whitespace, when a document begins with whitespace; a first sentence longer than `chunk_size` used to be cut at the leading space (#96).
 - Rerankers return no results for a `top_k` of zero or less, like the retrievers; before, a negative `top_k` such as `-1` silently dropped only the last candidate (#94).
 - `RecursiveCharacterChunker` no longer emits a duplicate chunk made only of carried-over overlap when the text ends in whitespace, and maps a chunk to the earliest matching span in the source instead of a later exact match of its whitespace-collapsed text, so fewer chunks lose `start_char`/`end_char` (#90).

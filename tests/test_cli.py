@@ -748,3 +748,18 @@ def test_cli_reports_the_sentence_chunker(tiny_dataset, capsys):
     assert exit_code == 0
     report = json.loads(capsys.readouterr().out)
     assert [r["chunking_strategy"] for r in report["results"]] == ["sentence"]
+
+
+def test_cli_rejects_a_dataset_without_queries(tmp_path, capsys):
+    dataset = tmp_path / "empty.json"
+    dataset.write_text(
+        json.dumps({"documents": [{"id": "a", "text": "x"}], "queries": []}),
+        encoding="utf-8",
+    )
+
+    exit_code = main(["-d", str(dataset), "-c", "fixed", "-r", "bm25"])
+
+    captured = capsys.readouterr()
+    assert exit_code == 1
+    assert "Dataset has no queries" in captured.err
+    assert captured.out == ""

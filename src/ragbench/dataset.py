@@ -54,6 +54,15 @@ def _ensure_relevant_doc_ids(queries: list[Query]) -> None:
         )
 
 
+def _ensure_has_queries(dataset: BenchmarkDataset) -> BenchmarkDataset:
+    """Fail on a dataset with nothing to score; the report would have no metrics."""
+    if not dataset.queries:
+        raise DatasetLoadError(
+            "Dataset has no queries: add at least one query with relevant_doc_ids"
+        )
+    return dataset
+
+
 def load_dataset_from_dict(data: dict[str, Any]) -> BenchmarkDataset:
     """Load a BenchmarkDataset from a raw Python dictionary with schema validation."""
     if not isinstance(data, dict):
@@ -76,7 +85,7 @@ def load_dataset_from_dict(data: dict[str, Any]) -> BenchmarkDataset:
     _ensure_relevant_doc_ids(queries)
     _ensure_known_doc_ids(documents, queries)
     try:
-        return BenchmarkDataset(
+        dataset = BenchmarkDataset(
             name=data.get("name", "unnamed_dataset"),
             description=data.get("description"),
             documents=documents,
@@ -84,6 +93,7 @@ def load_dataset_from_dict(data: dict[str, Any]) -> BenchmarkDataset:
         )
     except Exception as e:
         raise DatasetLoadError(f"Failed to parse dataset records: {e}") from e
+    return _ensure_has_queries(dataset)
 
 
 def load_dataset_from_json(file_path: str | Path) -> BenchmarkDataset:
@@ -177,9 +187,11 @@ def load_dataset_from_directory(
 
     queries = load_queries_from_json(queries_file)
     _ensure_known_doc_ids(documents, queries)
-    return BenchmarkDataset(
-        name=dataset_name,
-        description=f"Loaded from {doc_dir}",
-        documents=documents,
-        queries=queries,
+    return _ensure_has_queries(
+        BenchmarkDataset(
+            name=dataset_name,
+            description=f"Loaded from {doc_dir}",
+            documents=documents,
+            queries=queries,
+        )
     )
