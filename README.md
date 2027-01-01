@@ -50,6 +50,8 @@ Depoda hazır bulunan örnek teknik dokümantasyon veri seti ile hemen çalışt
 ragbench --dataset examples/data/sample_tech_docs.json --chunkers fixed recursive --retrievers bm25 tfidf --k-values 1 3 5
 ```
 
+`ragbench` betiği `PATH` üzerinde değilse aynı CLI `python -m ragbench` ile de çalışır.
+
 Aynı strateji adı birden fazla verilirse (büyük/küçük harf fark etmez) yalnızca bir kez çalıştırılır.
 
 #### Örnek Terminal Çıktısı (ASCII Table)
