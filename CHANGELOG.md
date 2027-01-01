@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `python -m ragbench` runs the CLI, like the `ragbench` script, for environments where the script is not on `PATH` (#100).
+
 ### Fixed
 
 - A dataset with no queries is rejected with `Dataset has no queries` (exit 1 on the command line) by `load_dataset_from_dict`, `load_dataset_from_json` and `load_dataset_from_directory`; before, `ragbench` exited 0 and printed a table with a blank metrics column (#98).
